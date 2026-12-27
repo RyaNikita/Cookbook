@@ -273,7 +273,7 @@ function autoPics() {
   drawPics();
 }
 const pick = (n, on, act) => `<button data-act="${act}" data-n="${n}" aria-pressed="${on}" aria-label="${n}"><svg viewBox="0 0 122 122" aria-hidden="true"><path d="${wob(122, 122, 14, n)}" fill="#fbf5e8aa" stroke="${on ? '#b93422' : '#332b2940'}" stroke-width="${on ? 3.4 : 1.4}"/></svg><img alt="" loading="lazy" src="img/${n}.webp"></button>`;
-function drawPics() { const d = ui.draft, a = $('#pics'), b = $('#dishes'); if (a) a.innerHTML = [...d.pics, ...allPics().filter(n => !d.pics.includes(n))].map(n => pick(n, d.pics.includes(n), 'pic')).join(''); if (b) b.innerHTML = DISHES.map(n => pick(n, d.dish === n, 'dish')).join(''); }
+function drawPics() { const d = ui.draft, a = $('#pics'), b = $('#dishes'); if (a) { const all = [...d.pics, ...allPics().filter(n => !d.pics.includes(n))], few = pad ? 15 : 12; a.innerHTML = all.slice(0, ui.allpics ? all.length : few).map(n => pick(n, d.pics.includes(n), 'pic')).join('') + `<button class="link" data-act="allpics" style="grid-column:1/-1;justify-self:start;aspect-ratio:auto;height:auto;min-height:2.75rem;font-size:${p(pad ? 27 : 21)}">${ui.allpics ? 'згорнути малюнки' : `+ усі малюнки, ще ${all.length - few}`}</button>`; } if (b) b.innerHTML = DISHES.map(n => pick(n, d.dish === n, 'dish')).join(''); }
 const grow = e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 2 + 'px'; };
 function form() {
   const d = ui.draft, fs = pad ? 29 : 23, lab = t => `<div class="hint" style="font-size:${p(fs * .92)};margin-top:${p(pad ? 20 : 18)}">${t}</div>`, add = (t, a) => `<button class="link" data-act="${a}" style="font-size:${p(fs * .93)};min-height:2.75rem">+ ${t}</button>`;
@@ -397,6 +397,7 @@ const A = {
   dless() { const d = ui.draft; d.servings = Math.max(1, d.servings - 1); $('#dsv').textContent = d.servings; keep(); }, dmore() { const d = ui.draft; d.servings = Math.min(50, d.servings + 1); $('#dsv').textContent = d.servings; keep(); },
   adding() { ui.draft.ing.push(['', '']); form(); $(`[data-ia="${ui.draft.ing.length - 1}"]`).focus(); }, deling(e) { ui.draft.ing.splice(+e.dataset.k, 1); autoPics(); keep(); form(); },
   addstep() { ui.draft.steps.push(''); form(); $(`[data-s="${ui.draft.steps.length - 1}"]`).focus(); }, delstep(e) { ui.draft.steps.splice(+e.dataset.k, 1); keep(); form(); },
+  allpics() { ui.allpics = !ui.allpics; drawPics(); if (!ui.allpics) $('#pics').scrollIntoView({ block: 'nearest' }); },
   pic(e) { const d = ui.draft, n = e.dataset.n, i = d.pics.indexOf(n); d.auto = false; if (i >= 0) d.pics.splice(i, 1); else if (d.pics.length < 8) d.pics.push(n); else return toast('Вміститься лише 8'); d.base = { pics: [...d.pics], had: sprites(d) }; keep(); drawPics(); },
   dish(e) { const d = ui.draft; d.dish = d.dish === e.dataset.n ? '' : e.dataset.n; keep(); drawPics(); },
   preview() { autoPics(); ui.preview = true; ui.serv.preview = ui.draft.servings; render(); scrollTo(0, 0); }, back2form() { ui.preview = false; render(); }, save,
