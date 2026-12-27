@@ -1,4 +1,4 @@
-const V = 'book-1892bc0d07', FILES = ['./',
+const V = 'book-3da969bb50', FILES = ['./',
   'app.css',
   'cover/basil.webp',
   'cover/beet.webp',

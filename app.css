@@ -75,3 +75,6 @@ u{text-decoration:none}u .w{border-bottom:.125rem solid #c23a27}
 .fd .sec:last-child{margin-bottom:0!important}
 .sheet>.x{position:absolute;right:.3rem;top:.6rem;z-index:2;min-width:2.9rem;min-height:2.9rem;font-size:1.9rem;color:#b93422}.pad .sheet .pr{padding:.28rem 0}.pad .sheet .scr{padding-top:1.7rem}
 .pad #ttl:has(~.sheet){z-index:59}
+/* пошук, шестерня і стрічка на телефоні */
+.sr{display:flex;align-items:flex-end;gap:.35rem;margin-bottom:.5rem}.sr .srch{flex:1;min-width:0}.sr button{position:relative;width:2.75rem;height:2.9rem;flex:none}.sr svg{position:absolute;left:50%;transform:translateX(-50%);overflow:visible}
+.gear{width:2.2rem;height:2.2rem;top:.3rem;fill:none;stroke:#7d7267;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}.rb{width:1.6rem;height:3.3rem;top:-.1rem;transform-origin:50% 0;transition:height .2s}.sr [aria-pressed=true] .rb{height:4.3rem}
