@@ -58,6 +58,7 @@ if (S.mode === 'local') {
       await bt.commit();
     } catch (e) { console.warn('seed', e.code); } finally { seeding = false; }
   };
+  addEventListener('online', () => { if (S.owner) setTimeout(seed, 3000); });
   const listen = u => {
     stop();
     const fail = e => { if (e.code === 'permission-denied') { S.status = 'denied'; ping('auth'); } };
@@ -65,8 +66,9 @@ if (S.mode === 'local') {
     off.push(F.onSnapshot(F.doc(db, 'book/main'), d => { if (d.exists()) S.book = d.data(); ping('book'); }, () => { }));
     off.push(F.onSnapshot(F.doc(db, 'shop/main'), d => { S.shop = d.data() || {}; ping('shop'); }, () => { }));
     off.push(F.onSnapshot(F.doc(db, 'users', u.uid), d => { S.marks = d.data()?.marks || {}; ping('marks'); }, () => { }));
+    // На вже знайомому пристрої перша й часто єдина відповідь приходить із копії, тому seed сам питає сервер.
     // Список людей може читати лише власник, так і дізнаємось, хто він
-    off.push(F.onSnapshot(F.collection(db, 'members'), q => { S.members = q.docs.map(d => d.id); S.owner = true; ping('members'); if (!q.metadata.fromCache) seed(); }, () => { S.owner = false; ping('members'); }));
+    off.push(F.onSnapshot(F.collection(db, 'members'), q => { S.members = q.docs.map(d => d.id); S.owner = true; ping('members'); seed(); }, () => { S.owner = false; ping('members'); }));
   };
   api = {
     start() { F.onAuthStateChanged(auth, u => { S.email = u?.email || ''; S.owner = false; if (u) { S.status = 'loading'; listen(u); } else { stop(); Object.assign(S, { recipes: [], book: null, shop: {}, marks: {}, members: [], status: 'out' }); } ping('auth'); }); },
