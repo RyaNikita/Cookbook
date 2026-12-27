@@ -3,8 +3,8 @@ import { firebaseConfig } from './config.js';
 import { SEED } from './data.js';
 
 const test = new URLSearchParams(location.search);
-const emu = ['localhost', '127.0.0.1'].includes(location.hostname) && test.has('emu');
-const cfg = emu ? { apiKey: 'demo', projectId: 'demo-book', authDomain: 'localhost' } : firebaseConfig;
+const dev = ['localhost', '127.0.0.1'].includes(location.hostname), emu = dev && test.has('emu');
+const cfg = emu ? { apiKey: 'demo', projectId: 'demo-book', authDomain: 'localhost' } : dev && test.has('local') ? null : firebaseConfig;
 
 export const S = { mode: cfg ? 'cloud' : 'local', status: 'loading', recipes: [], book: null, shop: {}, marks: {}, members: [], owner: false, email: '' };
 const subs = new Set();
