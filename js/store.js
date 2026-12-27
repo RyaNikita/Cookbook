@@ -22,6 +22,7 @@ if (S.mode === 'local') {
   api = {
     start() { S.status = 'ready'; S.owner = true; put('all'); },
     async saveRecipe(r) { const i = db.recipes.findIndex(x => x.id === r.id); i < 0 ? db.recipes.push(r) : db.recipes[i] = r; put('recipes'); },
+    async note(id, n, t) { const x = db.recipes.find(r => r.id === id); if (x) { x.notes = { ...x.notes, [n]: t }; put('recipes'); } },
     async deleteRecipe(id) { db.recipes = db.recipes.filter(r => r.id !== id); put('recipes'); },
     async saveBook(b) { db.book = { ...db.book, ...b }; put('book'); },
     async patchShop(p) { merge(db.shop, p); put('shop'); },
@@ -63,6 +64,7 @@ if (S.mode === 'local') {
   api = {
     start() { F.onAuthStateChanged(auth, u => { S.email = u?.email || ''; S.owner = false; if (u) { S.status = 'loading'; listen(u); } else { stop(); Object.assign(S, { recipes: [], book: null, shop: {}, marks: {}, members: [], status: 'out' }); } ping('auth'); }); },
     saveRecipe: r => { const { id, ...d } = r; return w(F.setDoc(F.doc(db, 'recipes', id), d)); },
+    note: (id, n, t) => w(F.updateDoc(F.doc(db, 'recipes', id), { ['notes.' + n]: t })),
     deleteRecipe: id => w(F.deleteDoc(F.doc(db, 'recipes', id))),
     saveBook: b => w(F.setDoc(F.doc(db, 'book/main'), b, { merge: true })),
     patchShop: p => w(F.setDoc(F.doc(db, 'shop/main'), p, { merge: true })),
