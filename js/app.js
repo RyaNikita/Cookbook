@@ -104,7 +104,14 @@ const stepHtml = (t, i, act = true) => { // *виділене* і час чер�
   return out.split('*').map((s, k) => { const h = words(s.trim(), t + k); return k % 2 ? `<u>${h}</u>` : h; }).filter(Boolean).join(' ')
     .replace(/\u0001(\d+)\u0002/g, (_, k) => act ? `<button class="tm" data-act="time" data-step="${i}" data-k="${k}">${esc(T[k].text).replace(/ /g, '&nbsp;')}</button>` : `<span class="tm">${esc(T[k].text).replace(/ /g, '&nbsp;')}</span>`);
 };
-const capt = (i, k) => { const a = amount(i, 1), b = amount(i, k), n = esc(ingName(i)); return a && a !== b ? `<span class="st">${esc(a)}</span> <span class="pc">${esc(b)}</span>${n ? '<br>' + n : ''}` : esc(ingText(i, k)); };
+const NUM = /^(?:по )?[\d½¼¾⅓⅔⅛.,–-]+/;
+const capt = (i, k) => { // закреслюємо лише число, якщо одиниця та сама: «~2~ 3 ст. л. олії»
+  const a = amount(i, 1), b = amount(i, k), n = esc(ingName(i)); if (!a || a === b) return esc(ingText(i, k)).replace(/(\d) (г|мл|кг|л|хв)(?![а-яіїє])/g, '$1&nbsp;$2');
+  const x = a.match(NUM), y = b.match(NUM);
+  if (!x || !y) return `<span class="st">${esc(a)}</span> <span class="pc">${esc(b)}</span> ${n}`;
+  const range = /[–-]/.test(y[0]), u = b.slice(y[0].length).replace(/^\u00a0/, range ? ' ' : '\u00a0'), same = i.f || a.slice(x[0].length) === b.slice(y[0].length);
+  return `<span class="nw"><span class="st">${same ? esc(x[0]) : esc(a)}</span> <span class="pc">${esc(y[0])}</span></span>${esc(u)} ${n}`;
+};
 function pages(r) { // картинки з підписами, решта продуктів текстом
   const used = new Set(), pics = (r.pics || []).slice(0, 8).map(n => { const i = r.ing.find(x => x.s === n && !used.has(x)); if (i) used.add(i); return { n, i }; });
   return { pics, rest: r.ing.filter(i => !used.has(i)) };
@@ -113,14 +120,14 @@ function recipe(r, preview) {
   const sv = ui.serv[r.id] ?? r.servings, k = sv / r.servings, { pics, rest } = pages(r), on = !!S.marks[r.id];
   const serv = `<div class="sv" style="font-size:${p(pad ? 31 : 25)}">${rnd('–', 'less', 'Менше порцій', pad ? 46 : 44)}<span>на ${k === 1 ? sv : `<span class="pc" style="font-size:1.4em">${sv}</span>`} ${portions(sv).split(' ')[1]}</span>${rnd('+', 'more', 'Більше порцій', pad ? 46 : 44)}</div>`;
   const rib = x => preview ? '' : `<button class="rib" data-act="mark" aria-label="Закладка" aria-pressed="${on}" style="${st(x)}"><svg viewBox="0 0 34 100"><path d="M2 0 L3 96 L17 82 L31 97 L32 0Z" fill="#7f9268" stroke="#4d5a3c" stroke-width="1.5"/></svg></button>`;
-  const extra = rest.map(i => k === 1 || i.a == null ? esc(ingText(i, 1)) : capt(i, k).replace('<br>', ' ')).map(t => `<div>${t}</div>`).join('');
+  const extra = rest.map(i => k === 1 || i.a == null ? esc(ingText(i, 1)) : capt(i, k)).map(t => `<div>${t}</div>`).join('');
   const steps = r.steps.map((s, i) => `<p>${circ(i + 1)} ${stepHtml(s, i, !preview)}</p>`).join('');
   const acts = preview ? [btn('← редагувати', 'back2form', 220, 58, 25, 0), btn('зберегти', 'save', 200, 58, 27, 1)] : [btn('почати готувати', 'cook', 250, 62, 27, 1), btn(S.shop.dishes?.[r.id] ? 'у списку ✓' : '+ до списку', 'toshop', 190, 54, 24)];
   const back = preview ? '' : `<button class="hint" data-act="toc" style="min-height:2.75rem">← зміст</button>`, edit = preview ? '' : `<button class="hint" data-act="edit" style="min-height:2.75rem">змінити</button>`;
   if (pad) {
     const slot = { A: [{ left: -80, top: -80, width: 350, height: 330 }, { left: 60, top: 262, width: 220 }, -10, -6], C: [{ left: 455, top: -90, width: 250, height: 280 }, { left: 462, top: 206, width: 205 }, 196, 4], E: [{ left: -30, bottom: -20, width: 210, height: 360 }, { left: 188, bottom: 318, width: 200 }, -5, -4], F: [{ left: 158, bottom: -36, width: 260, height: 250 }, { left: 206, bottom: 226, width: 165 }, 6, 3], G: [{ left: 405, bottom: -16, width: 205, height: 220 }, { left: 392, bottom: 212, width: 150 }, -8, -4], H: [{ left: 516, bottom: 156, width: 208, height: 210 }, { left: 476, bottom: 382, width: 205 }, 8, 4], D: [{ left: 1236, top: -54, width: 170, height: 270 }, { left: 1090, top: 58, width: 150 }, 14, -5], B: [{ left: 240, top: -60, width: 200, height: 190 }, { left: 262, top: 142, width: 170 }, 8, 3] };
     const ord = 'AECFGHDB', hasD = pics.length > 6; let art = '';
-    pics.forEach(({ n, i }, x) => { const [o, c, ro, cr] = slot[ord[x]]; art += img(n, o, ord[x] === 'C' && !['basil', 'herbs', 'chili'].includes(n) ? 10 : ro, 3 + x % 3); if (i) art += `<div class="cap" style="${st({ ...c, 'font-size': 26 })};transform:rotate(${cr}deg)">${capt(i, k)}</div>`; });
+    pics.forEach(({ n, i }, x) => { const [o, c, ro, cr] = slot[ord[x]]; art += img(n, o, ord[x] === 'C' && !['basil', 'herbs', 'chili'].includes(n) ? 10 : ro, 3 + x % 3); if (i) art += `<div class="cap" data-h="${{ A: 70, C: 94, B: 90, D: 118, H: 110, E: 62 }[ord[x]] || 90}" style="${st({ ...c, 'font-size': 26 })};transform:rotate(${cr}deg)">${capt(i, k)}</div>`; });
     if (pics[0]?.n === 'tomato' && pics.length < 8) art += img('tomato', { left: 200, top: -88, width: 200 }, 24, 1);
     app.innerHTML = `<main class="pg ${ui.name === 'recipe' + r.id ? '' : 'fade'}">${wash('r', -190, -190, 620, 20)}${wash('g', 330, -230, 560)}${wash('o', 60, H - 412, 640, 40)}${art}
     <div id="ttl" class="abs" style="${st({ left: 80, top: 338, width: 390 })}"><h1 class="tit" style="font-size:7.6em">${title(r.big)}${r.small ? `<div style="font-size:.54em;line-height:.94;margin-top:.04em">${title(r.small)}</div>` : ''}</h1><div style="margin-top:${p(14)}">${serv}</div></div>
@@ -131,6 +138,7 @@ function recipe(r, preview) {
     <div class="abs" style="${st({ left: 752, bottom: 54 })};display:flex;flex-direction:column;gap:${p(16)};align-items:flex-start;z-index:30">${acts.join('')}</div>
     ${rib({ left: 686 })}<div class="gut"></div></main>`;
     // Підганяємо розміри, щоб усе вмістилось на розвороті
+    document.querySelectorAll('.cap[data-h]').forEach(c => { const m = c.dataset.h * parseFloat(getComputedStyle(document.documentElement).fontSize) / 16; for (let f = 26; f >= 18 && (c.scrollHeight > m || c.scrollWidth > c.clientWidth + 1); f--) c.style.fontSize = p(f); });
     const t = $('#ttl'), e = $('#ext'), px = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16, room = H - 338 - (pics.length > 1 ? 384 : 150);
     for (let f = 16; f >= 8; f -= .5) { t.style.fontSize = p(f); if (t.scrollHeight <= room * px && t.scrollWidth <= 392 * px) break; }
     const er = H - 306 - (pics.length > 5 ? 480 : 380); for (let f = 25; f >= 15; f--) { e.style.fontSize = p(f); if (e.scrollHeight <= er * px) break; }
@@ -149,12 +157,12 @@ function recipe(r, preview) {
     const [a, c, ...o] = pics; const top = 236;
     const row = ({ n, i }) => `<div class="row"><img alt="" src="img/${n}.webp"><span>${i ? capt(i, k) : ''}</span></div>`;
     app.innerHTML = `<main class="pg ${ui.name === 'recipe' + r.id ? '' : 'fade'}" style="padding:${p(top)} ${p(24)} ${p(150)}">${wash('r', -130, -120, 400)}${wash('g', W - 240, -150, 380)}${wash('o', W - 320, 560, 420)}
-    ${a ? img(a.n, { left: -50, top: -16, width: 190, height: 190 }, -10, 2) : ''}${a?.n === 'tomato' ? img('tomato', { left: 90, top: 16, width: 104 }, 24, 1) : ''}${a?.i ? `<div class="cap" style="${st({ left: 22, top: 180, width: 186, 'font-size': 20 })};transform:rotate(-4deg)">${capt(a.i, k)}</div>` : ''}
-    ${c ? img(c.n, { right: -14, top: -20, width: 180, height: 190 }, ['basil', 'herbs'].includes(c.n) ? 190 : 8, 3) : ''}${c?.i ? `<div class="cap" style="${st({ right: 14, top: 176, width: 180, 'font-size': 20 })};text-align:right;transform:rotate(2deg)">${capt(c.i, k)}</div>` : ''}
+    ${a ? img(a.n, { left: -50, top: -16, width: 190, height: 190 }, -10, 2) : ''}${a?.n === 'tomato' ? img('tomato', { left: 90, top: 16, width: 104 }, 24, 1) : ''}${a?.i ? `<div class="cap" style="${st({ left: 22, top: 230, width: 186, 'font-size': 20 })};transform:translateY(-100%) rotate(-3deg)">${capt(a.i, k)}</div>` : ''}
+    ${c ? img(c.n, { right: -14, top: -20, width: 180, height: 190 }, ['basil', 'herbs'].includes(c.n) ? 190 : 8, 3) : ''}${c?.i ? `<div class="cap" style="${st({ right: 14, top: 230, width: 176, 'font-size': 20 })};text-align:right;transform:translateY(-100%) rotate(2deg)">${capt(c.i, k)}</div>` : ''}
     <h1 class="tit" style="position:relative;z-index:6;font-size:${p(Math.min(88, 880 / Math.max(6, r.big.length)))}">${title(r.big)}${r.small ? `<div style="font-size:${p(46)};line-height:.95">${title(r.small)}</div>` : ''}</h1>
     <div style="margin:${p(12)} 0 ${p(8)};position:relative;z-index:7">${serv}</div>
-    <div style="position:relative;min-height:${p(r.dish ? 330 : 0)}">${r.dish ? img(r.dish, { right: -184, top: -6, width: 370 }, 8, 3) : ''}
-      <div style="width:${p(W - 48 - 176)};min-height:${p(r.dish ? 366 : 0)};display:flex;flex-direction:column;justify-content:${o.length > 2 ? 'space-around' : 'flex-start'}">${o.slice(0, 3).map(row).join('')}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 .6rem">${o.slice(3).map(row).join('')}</div></div>
+    <div style="position:relative;min-height:${p(r.dish ? 330 : 0)}">${r.dish ? img(r.dish, { right: -200, top: -6, width: 370 }, 8, 3) : ''}
+      <div style="width:${p(W - 48 - 176)};min-height:${p(r.dish ? 366 : 0)};display:flex;flex-direction:column;justify-content:${o.length > 2 ? 'space-around' : 'flex-start'}">${o.slice(0, 3).map(row).join('')}</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .6rem">${o.slice(3).map(row).join('')}</div></div>
     ${extra ? `<div style="position:relative;z-index:5;font-size:${p(20)};line-height:1.3;margin:${p(10)} 0 0;padding-left:${p(12)};border-left:.15rem solid #c23a2766">${extra}</div>` : ''}
     <div class="steps" style="position:relative;z-index:5;font-size:${p(23)};line-height:1.25;margin-top:${p(22)}">${steps.replace(/<p>/g, `<p style="margin-bottom:${p(12)}">`)}</div>
     ${edit ? `<div style="font-size:${p(23)};margin-top:${p(6)};position:relative;z-index:5">${edit}</div>` : ''}

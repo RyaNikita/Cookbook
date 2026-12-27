@@ -8,7 +8,7 @@ const UNITS = [['зубчик', 'зубчики', 'зубчиків', 'зубч�
 const G = /^(г|мл|кг|л|гр)\.?$/i;
 export function round(v, u) {
   if (/^(г|мл|гр)\.?$/i.test(u || '')) return v >= 50 ? Math.round(v / 5) * 5 : Math.max(1, Math.round(v));
-  if (/^(кг|л)$/i.test(u || '')) return Math.round(v * 100) / 100;
+  if (/^(кг|л)$/i.test(u || '')) return v >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100;
   return v < 1 ? Math.max(.25, Math.round(v * 4) / 4) : Math.round(v * 2) / 2;
 }
 const FR = { .25: '¼', .5: '½', .75: '¾' };
