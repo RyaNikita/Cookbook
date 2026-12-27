@@ -1,5 +1,5 @@
 import api, { S, onChange } from './store.js';
-import { SECTIONS, PICS, DISHES } from './data.js';
+import { SEED, SECTIONS, PICS, DISHES } from './data.js';
 import { esc, portions, plural, amount, ingName, ingText, parseIng, timers, shopItems, rng, wob, wc, box, circ, words, title } from './lib.js';
 
 const $ = (q, e = document) => e.querySelector(q), app = $('#app');
@@ -126,7 +126,7 @@ const capt = (i, k) => { // закреслюємо лише число, якщо
   return `<span class="nw"><span class="st">${same ? esc(x[0]) : esc(a)}</span> <span class="pc">${esc(y[0])}</span></span>${esc(u)} ${n}`;
 };
 function pages(r) { // картинки з підписами, решта продуктів текстом
-  const used = new Set(), pics = (r.pics || []).slice(0, 8).map(n => { const i = r.ing.find(x => x.s === n && !used.has(x)); if (i) used.add(i); return { n, i }; });
+  const used = new Set(), pics = (r.pics || []).slice(0, 8).map(n => { const i = r.ing.find(x => x.s === n && !used.has(x)); if (i) used.add(i); return { n, i }; }).filter(({ n, i }) => i || !SEED.find(x => x.id === r.id)?.pics?.includes(n)); // у наших рецептах малюнок без продукту зайвий
   return { pics, rest: r.ing.filter(i => !used.has(i)) };
 }
 const notes = r => Object.entries(r.notes || {}).filter(([, t]) => t).sort(([a], [b]) => a < b ? -1 : 1);
@@ -256,7 +256,7 @@ function shop() {
 const allPics = () => Object.keys(PICS);
 const blank = () => ({ id: '', name: '', section: 'Другі страви', servings: 2, ing: [['', ''], ['', ''], ['', '']], steps: ['', ''], pics: [], auto: true, dish: '' });
 const am = i => amount(i, 1).replace(/\u00a0/g, ' ');
-const toDraft = r => ({ id: r.id, order: r.order, big: r.big, small: r.small, name: full(r), section: r.section, servings: r.servings, src: r.ing, ing: r.ing.map(i => i.a == null ? ['', ingName(i)] : i.f && !i.n ? [am(i).split(' ')[0], am(i).split(' ').slice(1).join(' ')] : [am(i), i.n || '']), steps: [...r.steps], pics: [...(r.pics || [])], auto: false, dish: r.dish || '' });
+const toDraft = r => ({ id: r.id, order: r.order, big: r.big, small: r.small, name: full(r), section: r.section, servings: r.servings, src: r.ing, ing: r.ing.map(i => i.a == null ? ['', ingName(i)] : i.f && !i.n ? [am(i).split(' ')[0], am(i).split(' ').slice(1).join(' ')] : [am(i), i.n || '']), steps: [...r.steps], pics: [...(r.pics || [])], auto: false, base: { pics: [...(r.pics || [])], had: r.ing.map(i => i.s).filter(Boolean) }, dish: r.dish || '' });
 function fromDraft(d) {
   const words = d.name.trim().split(/\s+/); let big = d.big, small = d.small;
   if (d.name.trim() !== [d.big, d.small].filter(Boolean).join(' ')) { let n = 1; if (words.length > 1 && (words[0].length < 4 || words.length === 2 && d.name.length < 13)) n = 2; big = words.slice(0, n).join(' '); small = words.slice(n).join(' '); }
@@ -264,7 +264,14 @@ function fromDraft(d) {
   const ing = d.ing.filter(([a, n]) => a.trim() || n.trim()).map(([a, n]) => { const k = old.findIndex(o => o[0] === a && o[1] === n); return k >= 0 ? d.src[k] : parseIng(a, n); });
   return { id: d.id || 'r' + id(), order: d.order ?? Date.now(), big: big || 'Без назви', small: small || '', section: d.section, servings: d.servings, ing, steps: d.steps.map(s => s.trim()).filter(Boolean), pics: d.pics.slice(0, 8), dish: d.dish };
 }
-function autoPics() { const d = ui.draft; if (!d.auto) return; d.pics = [...new Set(d.ing.map(([a, n]) => (a || n) && parseIng(a, n).s).filter(Boolean))].slice(0, 8); drawPics(); }
+// Малюнки йдуть за продуктами: прибрали продукт, зник і його малюнок; додали, з'явився. Вибране вручну лишається
+const sprites = d => [...new Set(fromDraft(d).ing.map(i => i.s).filter(Boolean))];
+function autoPics() {
+  const d = ui.draft, now = sprites(d), b = d.base;
+  if (d.auto) d.pics = now.slice(0, 8);
+  else if (b) d.pics = [...new Set([...b.pics.filter(n => !b.had.includes(n) || now.includes(n)), ...now.filter(n => !b.had.includes(n))])].slice(0, 8);
+  drawPics();
+}
 const pick = (n, on, act) => `<button data-act="${act}" data-n="${n}" aria-pressed="${on}" aria-label="${n}"><svg viewBox="0 0 122 122" aria-hidden="true"><path d="${wob(122, 122, 14, n)}" fill="#fbf5e8aa" stroke="${on ? '#b93422' : '#332b2940'}" stroke-width="${on ? 3.4 : 1.4}"/></svg><img alt="" loading="lazy" src="img/${n}.webp"></button>`;
 function drawPics() { const d = ui.draft, a = $('#pics'), b = $('#dishes'); if (a) a.innerHTML = [...d.pics, ...allPics().filter(n => !d.pics.includes(n))].map(n => pick(n, d.pics.includes(n), 'pic')).join(''); if (b) b.innerHTML = DISHES.map(n => pick(n, d.dish === n, 'dish')).join(''); }
 const grow = e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 2 + 'px'; };
@@ -290,7 +297,7 @@ async function save() {
   const d = ui.draft; let e = '';
   if (!d.name.trim()) e = 'Назви рецепт'; else if (!d.ing.some(([a, n]) => (a + n).trim())) e = 'Додай хоча б один продукт'; else if (!d.steps.some(s => s.trim())) e = 'Опиши хоча б один крок';
   if (e) { if (ui.preview) { ui.preview = false; render(); } return toast(e); }
-  const r = fromDraft(d), was = S.recipes.find(x => x.id === r.id); if (was?.notes) r.notes = was.notes; await api.saveRecipe(r); delete ui.serv[r.id]; ui.draft = null; ui.preview = false; localStorage.removeItem('draft'); toast('Записано в книгу'); location.replace('#r/' + r.id);
+  clearTimeout(sT); autoPics(); const r = fromDraft(d), was = S.recipes.find(x => x.id === r.id); if (was?.notes) r.notes = was.notes; await api.saveRecipe(r); delete ui.serv[r.id]; ui.draft = null; ui.preview = false; localStorage.removeItem('draft'); toast('Записано в книгу'); location.replace('#r/' + r.id);
 }
 
 // ---------- налаштування
@@ -390,9 +397,9 @@ const A = {
   dless() { const d = ui.draft; d.servings = Math.max(1, d.servings - 1); $('#dsv').textContent = d.servings; keep(); }, dmore() { const d = ui.draft; d.servings = Math.min(50, d.servings + 1); $('#dsv').textContent = d.servings; keep(); },
   adding() { ui.draft.ing.push(['', '']); form(); $(`[data-ia="${ui.draft.ing.length - 1}"]`).focus(); }, deling(e) { ui.draft.ing.splice(+e.dataset.k, 1); autoPics(); keep(); form(); },
   addstep() { ui.draft.steps.push(''); form(); $(`[data-s="${ui.draft.steps.length - 1}"]`).focus(); }, delstep(e) { ui.draft.steps.splice(+e.dataset.k, 1); keep(); form(); },
-  pic(e) { const d = ui.draft, n = e.dataset.n, i = d.pics.indexOf(n); d.auto = false; if (i >= 0) d.pics.splice(i, 1); else if (d.pics.length < 8) d.pics.push(n); else return toast('Вміститься лише 8'); keep(); drawPics(); },
+  pic(e) { const d = ui.draft, n = e.dataset.n, i = d.pics.indexOf(n); d.auto = false; if (i >= 0) d.pics.splice(i, 1); else if (d.pics.length < 8) d.pics.push(n); else return toast('Вміститься лише 8'); d.base = { pics: [...d.pics], had: sprites(d) }; keep(); drawPics(); },
   dish(e) { const d = ui.draft; d.dish = d.dish === e.dataset.n ? '' : e.dataset.n; keep(); drawPics(); },
-  preview() { ui.preview = true; ui.serv.preview = ui.draft.servings; render(); scrollTo(0, 0); }, back2form() { ui.preview = false; render(); }, save,
+  preview() { autoPics(); ui.preview = true; ui.serv.preview = ui.draft.servings; render(); scrollTo(0, 0); }, back2form() { ui.preview = false; render(); }, save,
   cancel() { const i = ui.draft?.id; ui.draft = null; localStorage.removeItem('draft'); go(i ? 'r/' + i : 'toc'); },
   async del() { if (!ui.sure) { ui.sure = true; return form(); } const i = ui.draft.id; ui.draft = null; await api.deleteRecipe(i); if (S.shop.dishes?.[i]) api.patchShop({ dishes: { [i]: 0 } }); toast('Рецепт видалено'); location.replace('#toc'); },
   unmember: e => api.removeMember(e.dataset.e)
