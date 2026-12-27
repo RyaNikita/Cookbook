@@ -44,24 +44,26 @@ const sorted = () => { const s = x => { const i = SECTIONS.indexOf(x); return i 
 const ui = { serv: {}, q: '', marks: false, draft: null, active: {}, name: '' };
 
 // ---------- обкладинка
-function loops(x0, y0, L, ang, s, a, b, seed) {
-  const R = rng('loop' + seed), n = Math.round(L / s), am = Array.from({ length: n + 2 }, () => .78 + R() * .42); s = L / n; const P = [];
-  for (let i = 0; i <= n * 22; i++) { const t = i / 22, m = am[t + .5 | 0], u = t * s - a * m * Math.sin(2 * Math.PI * t) + 1.1 * Math.sin(t * 2.1 + seed), v = b * Math.cos(2 * Math.PI * t) * m + 1.2 * Math.sin(t * 1.3 + seed), c = Math.cos(ang), d = Math.sin(ang); P.push(`${(x0 + u * c - v * d).toFixed(1)} ${(y0 + u * d + v * c).toFixed(1)}`); }
-  return 'M' + P.join('L');
+function frame(x, y, w, h, s, sw, bw, bh) { // одна лінія навколо фото: петельки назовні, на кутах більші, саме фото не зачіпає
+  const o = sw * 2.6, x0 = x - o, y0 = y - o, x1 = x + w + o, y1 = y + h + o, L = s * 1.05, R = rng('loops'); let d = `M${x0} ${y0}`;
+  const side = (ax, ay, ux, uy, len, nx, ny) => { const n = Math.round(len / s), q = len / n; let m = 1;
+    for (let i = 1; i <= n * 24; i++) { const t = i / 24; if (i % 24 === 1) m = .8 + R() * .4; const u = t * q + q * .33 * m * Math.sin(2 * Math.PI * t), v = (1 - Math.cos(2 * Math.PI * t)) * q * .2 * m + Math.sin(Math.PI * t / n) * Math.sin(t * 2.3) * .7; d += `L${(ax + ux * u + nx * v).toFixed(1)} ${(ay + uy * u + ny * v).toFixed(1)}`; } };
+  const turn = (px, py, ax, ay, bx, by) => { d += `C${px + ax * L} ${py + ay * L} ${px - bx * L} ${py - by * L} ${px} ${py}`; };
+  side(x0, y0, 1, 0, x1 - x0, 0, -1); turn(x1, y0, 1, 0, 0, 1); side(x1, y0, 0, 1, y1 - y0, 1, 0); turn(x1, y1, 0, 1, -1, 0);
+  side(x1, y1, -1, 0, x1 - x0, 0, 1); turn(x0, y1, -1, 0, 0, -1); side(x0, y1, 0, -1, y1 - y0, -1, 0); turn(x0, y0, 0, -1, 1, 0);
+  return `<svg viewBox="0 0 ${bw} ${bh}" style="position:absolute;inset:0;width:100%;height:100%;z-index:6"><path d="${d}" fill="none" stroke="#c0241c" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
-function frame(x, y, w, h, s, sw, bw, bh) {
-  const a = s * .33, b = s * .2, d = [loops(x - 7, y - 2, w + 16, .004, s, a, -b, 1), loops(x + w + 2, y - 9, h + 16, Math.PI / 2, s, a, -b, 2), loops(x - 9, y + h + 1, w + 15, -.003, s, a, b, 3), loops(x - 2, y - 6, h + 17, Math.PI / 2 + .002, s, a, b, 4)];
-  return `<svg viewBox="0 0 ${bw} ${bh}" style="position:absolute;inset:0;width:100%;height:100%;z-index:6">${d.map(k => `<path d="${k}" fill="none" stroke="#c0241c" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`;
-}
-const PADC = [['kalyna', 0, -22, 206, -6], ['varenyky', 236, 22, 186, -4], ['borsch', 470, 12, 212, 7], ['garlic', 38, 226, 112, -8], ['chili', 40, 376, 112, 6], ['cutlery', 50, 540, 80, -7], ['beet', 26, 716, 152, -12], ['basil', 538, 212, 116, 12], ['tomato', 540, 374, 136, 8], ['onion', 540, 530, 124, 10], ['pumpkin', 462, 724, 226, -6], ['star', 134, 196, 22, 0], ['star', 532, 180, 20, 20], ['star', 134, 520, 18, 0], ['star', 524, 520, 20, 30], ['star', 226, 840, 24, 0], ['star', 264, 862, 18, 20], ['star', 424, 846, 22, 0]];
-const PHC = [['kalyna', 18, -18, 150, -6], ['varenyky', 168, 30, 106, -4], ['borsch', 276, 20, 152, 8], ['chili', 26, 196, 66, 4], ['star', 46, 316, 16, 0], ['cutlery', 30, 352, 54, -4], ['star', 52, 498, 15, 20], ['basil', 352, 190, 84, 10], ['tomato', 350, 312, 92, 8], ['onion', 354, 420, 82, 10], ['beet', 24, 646, 116, -10], ['garlic', 160, 690, 84, -6], ['pumpkin', 268, 672, 164, -6], ['star', 250, 142, 15, 20], ['star', 140, 650, 16, 0], ['star', 258, 662, 15, 20]];
+const PADC = [['kalyna', 60, 20, 160, -6], ['varenyky', 256, 44, 150, -4], ['borsch', 446, 24, 176, 6], ['star', 236, 30, 20, 0], ['star', 424, 34, 18, 20], ['garlic', 54, 244, 84, -8], ['chili', 60, 392, 72, 6], ['cutlery', 64, 536, 62, -5], ['basil', 550, 226, 84, 10], ['tomato', 544, 384, 98, 8], ['onion', 548, 526, 90, 10], ['beet', 66, 726, 118, -10], ['pumpkin', 482, 748, 150, -4], ['star', 88, 362, 17, 0], ['star', 584, 346, 17, 20], ['star', 224, 850, 20, 0], ['star', 432, 846, 18, 20]];
+const PHC = [['kalyna', 36, 14, 118, -6], ['varenyky', 164, 52, 98, -4], ['borsch', 272, 26, 118, 6], ['star', 154, 26, 15, 0], ['star', 256, 138, 15, 20], ['beet', 38, 666, 84, -10], ['chili', 130, 690, 62, 6], ['garlic', 196, 706, 74, -6], ['pumpkin', 278, 680, 114, -4], ['star', 150, 676, 14, 20], ['star', 254, 682, 14, 0]];
+// Прізвище пишеться пензлем: великі літери лишаються тільки на початку останнього слова
+const sign = t => { t = t.replace(/[ʼ'`]/g, '’'); return t === t.toUpperCase() ? t.toLowerCase().replace(/\S+$/, w => w[0].toUpperCase() + w.slice(1)) : t; };
 function cover() {
-  const big = pad || tablet, bw = big ? 660 : 404, bh = big ? 900 : 800, F = big ? [166, 202, 338, 423, 37, 2.5] : [92, 172, 250, 313, 31, 2.1];
+  const big = pad || tablet, bw = big ? 660 : 404, bh = big ? 900 : 800, F = big ? [166, 202, 338, 423, 37, 2.5] : [87, 180, 256, 320, 28, 2.1];
   // Книга вписується в екран цілком
   const k = Math.min(1, (H - (big ? 100 : 130)) / bh, (W - 36) / bw), x = (W - bw * k) / 2 - (big ? 0 : 2), y = Math.max(big ? 30 : 20, (H - bh * k) / 2 - (big ? 6 : 26));
-  const b = S.book || {}, l1 = b.line1 ?? 'Кулінарна книга', l2 = b.line2 || '';
+  const b = S.book || {}, l1 = b.line1 ?? 'Кулінарна книга', l2 = sign(b.line2 || '');
   const inner = (big ? PADC : PHC).map(([n, a, t, w, r]) => `<img class="i" alt="" src="cover/${n}.webp" style="${st({ left: a, top: t, width: w })};transform:rotate(${r}deg)">`).join('');
-  const f1 = big ? 31 : 24, f2 = big ? 45 : 35, fit = (t, f, w) => Math.min(f, w / Math.max(1, t.length) / .74);
+  const fit = (t, f, w, c) => Math.min(f, w / Math.max(1, t.length) / c);
   const tilt = `transform:scale(${k});transform-origin:0 0`;
   const G = { left: x, top: y, width: bw, height: bh }, z = Math.max((pad ? W / 2 : W + 12) / (bw * k), H / (bh * k)) * 1.03; // наприкінці сторінка заповнює екран
   app.innerHTML = `<div class="desk" data-act="open"><div class="cam" style="${st(G)};${tilt};--to:translate(${p((big && pad ? W / 2 : -6) - x)},${p((H - bh * k * z) / 2 - y)}) scale(${(k * z).toFixed(3)})">
@@ -71,9 +73,8 @@ function cover() {
     <div class="bx"><div class="lf sh1"><i class="pa" style="${st({ left: 0, top: 5, width: bw - 5, height: bh - 10 })}"></i><i class="pa b" style="${st({ left: 0, top: 5, width: bw - 5, height: bh - 10 })}"></i></div><div class="lf cv">
     <button class="bk abs" aria-label="Відкрити книгу" style="${st({ left: 0, top: 0, width: bw, height: bh })}">
       ${inner}${b.photo ? `<img class="photo" alt="Фото на обкладинці" src="${esc(b.photo)}" style="${st({ left: F[0], top: F[1], width: F[2], height: F[3] })}">` : `<span class="photo" style="${st({ left: F[0], top: F[1], width: F[2], height: F[3] })};background:url(img/paper.webp)"><img alt="" src="cover/borsch.webp" style="position:absolute;left:14%;top:27%;width:72%"></span>`}
-      <span class="ink">${frame(...F, bw, bh)}<span class="ctt" style="top:${p(big ? 676 : 526)}"><span style="display:block;font-size:${p(fit(l1, f1, bw * .66))};line-height:1.25;letter-spacing:.07em">${esc(l1)}</span><b style="display:block;font-size:${p(fit(l2, f2, bw * .66))};line-height:1.25;letter-spacing:.05em">${esc(l2)}</b></span></span>
-      <span class="spine" style="width:${p(big ? 44 : 26)}"></span><span class="edge"></span></button><i class="bk inn"></i></div></div></div>
-    <div class="hint" style="${pad ? st({ left: x + bw * k + 60, top: y + bh * k - 130, 'font-size': 33 }) + ';transform:rotate(-4deg)' : st({ left: x + 70, right: 20, top: y + bh * k + 26, 'font-size': 25 }) + ';text-align:center'}">торкнись,${pad ? '<br>' : ' '}щоб відкрити</div></div>`;
+      <span class="ink">${frame(...F, bw, bh)}<span class="ctt" style="left:${p(F[0] + F[2] / 2 - bw / 2)};top:${p(big ? 672 : 544)}"><span style="font-size:${p(fit(l1, big ? 28 : 22, bw * .72, .66))}">${esc(l1)}</span><b style="font-size:${p(fit(l2, big ? 80 : 62, bw * .72, .42))}">${esc(l2).replace(/’/g, '<i>’</i>')}</b></span></span>
+      <span class="spine" style="width:${p(big ? 44 : 26)}"></span><span class="edge"></span></button><i class="bk inn"></i></div></div></div></div>`;
 }
 
 // ---------- вхід
