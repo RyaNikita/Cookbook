@@ -1,6 +1,6 @@
 // Сховище книги: Firestore, або localStorage, якщо база ще не під'єднана.
 import { firebaseConfig } from './config.js';
-import { SEED, LATER } from './data.js';
+import { SEED, LATER, FIXES } from './data.js';
 
 const test = new URLSearchParams(location.search);
 const dev = ['localhost', '127.0.0.1'].includes(location.hostname), emu = dev && test.has('emu');
@@ -13,12 +13,14 @@ const ping = k => subs.forEach(f => f(k));
 const seedOrder = r => ({ ...r, order: SEED.indexOf(r) });
 const merge = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? merge(a[k] && typeof a[k] === 'object' ? a[k] : {}, b[k]) : b[k]; return a; };
 
+const DONE = [...LATER, ...new Set(FIXES.map(f => f.key))]; // що з доповнень книга вже отримала
+
 let api;
 if (S.mode === 'local') {
   const KEY = 'cookbook';
   let db; try { db = JSON.parse(localStorage.getItem(KEY)); } catch { }
-  db ||= { recipes: SEED.map(seedOrder), book: null, shop: {}, marks: {}, got: LATER };
-  LATER.filter(i => !db.got?.includes(i)).forEach(i => { if (!db.recipes.some(r => r.id === i)) db.recipes.push(seedOrder(SEED.find(r => r.id === i))); }); db.got = LATER;
+  db ||= { recipes: SEED.map(seedOrder), book: null, shop: {}, marks: {}, got: DONE };
+  LATER.filter(i => !db.got?.includes(i)).forEach(i => { if (!db.recipes.some(r => r.id === i)) db.recipes.push(seedOrder(SEED.find(r => r.id === i))); }); FIXES.filter(f => !db.got?.includes(f.key)).forEach(f => { const x = db.recipes.find(r => r.id === f.id); if (x && (x[f.field] || '') === f.was) x[f.field] = f.now; }); db.got = DONE;
   const put = k => { localStorage.setItem(KEY, JSON.stringify(db)); Object.assign(S, structuredClone(db)); ping(k); };
   api = {
     start() { S.status = 'ready'; S.owner = true; put('all'); },
@@ -48,13 +50,14 @@ if (S.mode === 'local') {
       if (b.metadata.fromCache || r.metadata.fromCache) return;
       const bt = F.writeBatch(db);
       if (b.exists() || !r.empty) {
-        const has = b.data()?.got || [], add = LATER.filter(i => !has.includes(i)); if (!add.length) return;
+        const has = b.data()?.got || [], add = LATER.filter(i => !has.includes(i)), fix = FIXES.filter(f => !has.includes(f.key)); if (!add.length && !fix.length) return;
         add.forEach(i => { if (!r.docs.some(d => d.id === i)) bt.set(F.doc(db, 'recipes', i), seedOrder(SEED.find(x => x.id === i))); });
-        bt.set(F.doc(db, 'book/main'), { got: [...has, ...add] }, { merge: true });
+        fix.forEach(f => { const d = r.docs.find(d => d.id === f.id); if (d && (d.data()[f.field] || '') === f.was) bt.update(d.ref, { [f.field]: f.now }); });
+        bt.set(F.doc(db, 'book/main'), { got: [...new Set([...has, ...DONE])] }, { merge: true });
         return await bt.commit();
       }
       SEED.forEach(r => bt.set(F.doc(db, 'recipes', r.id), seedOrder(r)));
-      bt.set(F.doc(db, 'book/main'), { line1: 'Кулінарна книга', line2: '', got: LATER });
+      bt.set(F.doc(db, 'book/main'), { line1: 'Кулінарна книга', line2: '', got: DONE });
       await bt.commit();
     } catch (e) { console.warn('seed', e.code); } finally { seeding = false; }
   };
