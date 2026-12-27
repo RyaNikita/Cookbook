@@ -421,4 +421,11 @@ let rw = innerWidth, rh = innerHeight, rt; addEventListener('resize', () => { cl
 onChange(k => { if (k === 'error') return toast('Не збереглося. Перевір доступ до книги.', 5000); if (ui.name === 'form' || ui.preview) return; if (ui.name === 'cook' && k !== 'recipes' && k !== 'auth' && k !== 'all') return; if (ui.name === 'cover' && k !== 'book' && k !== 'auth' && k !== 'all') return; if ((['set', 'shop'].includes(ui.name) || ui.sheet) && document.activeElement?.matches?.('input') && document.activeElement.value && k !== 'shop') return; if ($('.opening')) return; render(); });
 await Promise.race([document.fonts.load('700 40px amatic-sc', 'Зміст').then(() => document.fonts.load('20px pangolin', 'Зміст')), new Promise(r => setTimeout(r, 1500))]).catch(() => { });
 scale(); api.start(); if (S.mode === 'cloud') render();
-if ('serviceWorker' in navigator && !/[?&]emu/.test(location.search)) navigator.serviceWorker.register('sw.js').catch(() => { });
+// Нова версія: завантажилась у фоні, показуємо одразу, якщо нічого не перериваємо
+if ('serviceWorker' in navigator && !/[?&]emu/.test(location.search)) {
+  const sw = navigator.serviceWorker, had = !!sw.controller; let fresh = false;
+  const swap = () => { if (fresh && ['cover', 'toc', 'login', 'set'].includes(ui.name) && !ui.restore && !$('.opening') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { fresh = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } });
+  addEventListener('hashchange', swap);
+  sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); })).catch(() => { });
+}
