@@ -1,6 +1,6 @@
 // Сховище книги: Firestore, або localStorage, якщо база ще не під'єднана.
 import { firebaseConfig } from './config.js';
-import { SEED } from './data.js';
+import { SEED, LATER } from './data.js';
 
 const test = new URLSearchParams(location.search);
 const dev = ['localhost', '127.0.0.1'].includes(location.hostname), emu = dev && test.has('emu');
@@ -17,7 +17,8 @@ let api;
 if (S.mode === 'local') {
   const KEY = 'cookbook';
   let db; try { db = JSON.parse(localStorage.getItem(KEY)); } catch { }
-  db ||= { recipes: SEED.map(seedOrder), book: null, shop: {}, marks: {} };
+  db ||= { recipes: SEED.map(seedOrder), book: null, shop: {}, marks: {}, got: LATER };
+  LATER.filter(i => !db.got?.includes(i)).forEach(i => { if (!db.recipes.some(r => r.id === i)) db.recipes.push(seedOrder(SEED.find(r => r.id === i))); }); db.got = LATER;
   const put = k => { localStorage.setItem(KEY, JSON.stringify(db)); Object.assign(S, structuredClone(db)); ping(k); };
   api = {
     start() { S.status = 'ready'; S.owner = true; put('all'); },
@@ -44,10 +45,16 @@ if (S.mode === 'local') {
     if (seeding) return; seeding = true;
     try {
       const [b, r] = await Promise.all([F.getDoc(F.doc(db, 'book/main')), F.getDocs(F.collection(db, 'recipes'))]);
-      if (b.exists() || b.metadata.fromCache || !r.empty) return;
+      if (b.metadata.fromCache || r.metadata.fromCache) return;
       const bt = F.writeBatch(db);
+      if (b.exists() || !r.empty) {
+        const has = b.data()?.got || [], add = LATER.filter(i => !has.includes(i)); if (!add.length) return;
+        add.forEach(i => { if (!r.docs.some(d => d.id === i)) bt.set(F.doc(db, 'recipes', i), seedOrder(SEED.find(x => x.id === i))); });
+        bt.set(F.doc(db, 'book/main'), { got: [...has, ...add] }, { merge: true });
+        return await bt.commit();
+      }
       SEED.forEach(r => bt.set(F.doc(db, 'recipes', r.id), seedOrder(r)));
-      bt.set(F.doc(db, 'book/main'), { line1: 'Кулінарна книга', line2: '' });
+      bt.set(F.doc(db, 'book/main'), { line1: 'Кулінарна книга', line2: '', got: LATER });
       await bt.commit();
     } catch (e) { console.warn('seed', e.code); } finally { seeding = false; }
   };

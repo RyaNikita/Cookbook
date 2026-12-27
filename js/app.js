@@ -24,8 +24,12 @@ let tt; const toast = (t, ms = 2600) => { const e = $('#toast'); e.textContent =
 const full = r => [r.big, r.small].filter(Boolean).join(' ');
 // Назва рецепта: п'ять пензлевих шрифтів і вісім фарб. Своє рецепт пам'ятає (tf, tc), решті добираємо, щоб не повторювались
 const INK = ['#5d7038', '#2f6f5e', '#a8386a', '#c9691b', '#b93422', '#7a2130', '#3d5a80', '#9a6a14'];
-const LOOK = { shakshuka: [4, 3], solyanka: [2, 5], pasta: [3, 2], file: [4, 6], kurka: [5, 4], kvasolya: [1, 0], ohirky: [2, 1] };
+const LOOK = { shakshuka: [4, 3], solyanka: [2, 5], pasta: [3, 2], file: [4, 6], kurka: [5, 4], kvasolya: [1, 0], ohirky: [2, 1], mlyntsi: [5, 7], vafli: [3, 6] };
 const fits = (f, t) => f !== 1 || !/[трущцфж]/i.test(t || ''); // у першому шрифті ці літери зливаються
+const link = t => { // посилання на відео: беремо адресу навіть з тексту «Поділитися»
+  t = String(t || '').trim(); const m = t.match(/https?:\/\/\S+/i)?.[0] || (/^[\w-]+(\.[\w-]+)+\/\S+$/.test(t) ? 'https://' + t : '');
+  try { const u = new URL(m); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && u.href.length < 1000 ? u.href : ''; } catch { return ''; }
+};
 function look(r) {
   const s = LOOK[r.id] || [], h = [...(r.id || 'new')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), ok = [1, 2, 3, 4, 5].filter(f => fits(f, r.big));
   return { f: r.tf || (fits(s[0], r.big) && s[0]) || ok[h % ok.length], c: r.tc ?? s[1] ?? (h >>> 4) % 8 };
@@ -155,7 +159,7 @@ function sheet(r, k, sv) {
 function recipe(r, preview) {
   const sv = ui.serv[r.id] ?? r.servings, k = sv / r.servings, { pics, rest } = pages(r), on = !!S.marks[r.id];
   const serv = `<div class="sv" style="font-size:${p(pad ? 31 : 25)}">${rnd('–', 'less', 'Менше порцій', pad ? 46 : 44)}<span>на ${k === 1 ? sv : `<span class="pc" style="font-size:1.4em">${sv}</span>`} ${portions(sv).split(' ')[1]}</span>${rnd('+', 'more', 'Більше порцій', pad ? 46 : 44)}</div>`;
-  const nn = preview ? 0 : notes(r).length, lst = preview ? '' : `<button class="hint lst" data-act="sheet" style="font-size:${p(pad ? 25 : 24)}">списком${nn ? `, нотатки: ${nn}` : ' і нотатки'}</button>`, sh = !preview && ui.sheet === r.id ? sheet(r, k, sv) : '';
+  const nn = preview ? 0 : notes(r).length, lst = preview ? '' : `<button class="hint lst" data-act="sheet" style="font-size:${p(pad ? 25 : 24)}">списком${nn ? `, нотатки: ${nn}` : ' і нотатки'}</button>`, vid = link(r.v) ? `<a class="hint vid" href="${esc(link(r.v))}" target="_blank" rel="noopener noreferrer" style="font-size:${p(pad ? 25 : 24)}"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="${wob(26, 26, 8, 'vid')}" transform="translate(2 2)" fill="none" stroke="#b93422" stroke-width="2"/><path d="M11.500 9.300 L21 15.200 L11.700 21Z" fill="#b93422" stroke="#b93422" stroke-width="1.500" stroke-linejoin="round"/></svg>відео</a>` : '', sh = !preview && ui.sheet === r.id ? sheet(r, k, sv) : '';
   const rib = x => preview ? '' : `<button class="rib" data-act="mark" aria-label="Закладка" aria-pressed="${on}" style="${st(x)}"><svg viewBox="0 0 34 100"><path d="M2 0 L3 96 L17 82 L31 97 L32 0Z" fill="#7f9268" stroke="#4d5a3c" stroke-width="1.5"/></svg></button>`;
   const extra = rest.map(i => k === 1 || i.a == null ? esc(ingText(i, 1)) : capt(i, k)).map(t => `<div>${t}</div>`).join('');
   const steps = r.steps.map((s, i) => `<p>${circ(i + 1)} ${stepHtml(s, i, !preview)}</p>`).join('');
@@ -171,7 +175,7 @@ function recipe(r, preview) {
     <div id="ext" class="cap" style="${st({ left: 480, top: 306, width: 200 })};line-height:1.12;transform:rotate(1deg)">${extra}</div>
     <div id="steps" class="abs steps scr" style="${st({ left: 752, top: 62, width: 560 })};line-height:1.2"></div>
     <div id="dish"></div>
-    <div class="abs hint" style="${st({ left: 756, top: 12, width: 480, 'font-size': 25 })};display:flex;gap:${p(26)};z-index:30">${back}${edit}${lst}</div>
+    <div class="abs hint" style="${st({ left: 756, top: 12, width: 480, 'font-size': 25 })};white-space:nowrap;display:flex;gap:${p(nn && vid ? 14 : 22)};z-index:30">${back}${edit}${lst}${vid}</div>
     <div class="abs" style="${st({ left: 752, bottom: 54 })};display:flex;flex-direction:column;gap:${p(16)};align-items:flex-start;z-index:30">${acts.join('')}</div>
     ${rib({ left: 686 })}<div class="gut"></div>${sh}</main>`;
     // Підганяємо розміри, щоб усе вмістилось на розвороті
@@ -197,7 +201,7 @@ function recipe(r, preview) {
     ${a ? img(a.n, { left: -50, top: -16, width: 190, height: 190 }, -10, 2) : ''}${a?.n === 'tomato' ? img('tomato', { left: 90, top: 16, width: 104 }, 24, 1) : ''}${a?.i ? `<div class="cap" style="${st({ left: 22, top: 230, width: 186, 'font-size': 20 })};transform:translateY(-100%) rotate(-3deg)">${capt(a.i, k)}</div>` : ''}
     ${c ? img(c.n, { right: -14, top: -20, width: 180, height: 190 }, ['basil', 'herbs'].includes(c.n) ? 190 : 8, 3) : ''}${c?.i ? `<div class="cap" style="${st({ right: 14, top: 230, width: 176, 'font-size': 20 })};text-align:right;transform:translateY(-100%) rotate(2deg)">${capt(c.i, k)}</div>` : ''}
     ${head(r, p(25), 'position:relative;z-index:6')}
-    <div style="margin:${p(12)} 0 ${p(8)};position:relative;z-index:7">${serv}${lst}</div>
+    <div style="margin:${p(12)} 0 ${p(8)};position:relative;z-index:7">${serv}<div style="display:flex;gap:${p(26)};align-items:center">${lst}${vid}</div></div>
     <div style="position:relative;min-height:${p(r.dish ? 330 : 0)}">${r.dish ? img(r.dish, { right: -200, top: -6, width: 370 }, 8, 3) : ''}
       <div style="width:${p(W - 48 - 176)};min-height:${p(r.dish ? 366 : 0)};display:flex;flex-direction:column;justify-content:${o.length > 2 ? 'space-around' : 'flex-start'}">${o.slice(0, 3).map(row).join('')}</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .6rem">${o.slice(3).map(row).join('')}</div></div>
     ${extra ? `<div style="position:relative;z-index:5;font-size:${p(20)};line-height:1.3;margin:${p(10)} 0 0;padding-left:${p(12)};border-left:.15rem solid #c23a2766">${extra}</div>` : ''}
@@ -275,13 +279,13 @@ function shop() {
 const allPics = () => Object.keys(PICS);
 const blank = () => ({ id: '', name: '', section: 'Другі страви', servings: 2, ing: [['', ''], ['', ''], ['', '']], steps: ['', ''], pics: [], auto: true, dish: '' });
 const am = i => amount(i, 1).replace(/\u00a0/g, ' ');
-const toDraft = r => ({ id: r.id, order: r.order, big: r.big, small: r.small, name: full(r), section: r.section, servings: r.servings, src: r.ing, ing: r.ing.map(i => i.a == null ? ['', ingName(i)] : i.f && !i.n ? [am(i).split(' ')[0], am(i).split(' ').slice(1).join(' ')] : [am(i), i.n || '']), steps: [...r.steps], pics: [...(r.pics || [])], auto: false, tf: look(r).f, tc: look(r).c, base: { pics: [...(r.pics || [])], had: r.ing.map(i => i.s).filter(Boolean) }, dish: r.dish || '' });
+const toDraft = r => ({ id: r.id, order: r.order, big: r.big, small: r.small, name: full(r), section: r.section, servings: r.servings, src: r.ing, ing: r.ing.map(i => i.a == null ? ['', ingName(i)] : i.f && !i.n ? [am(i).split(' ')[0], am(i).split(' ').slice(1).join(' ')] : [am(i), i.n || '']), steps: [...r.steps], pics: [...(r.pics || [])], auto: false, tf: look(r).f, tc: look(r).c, base: { pics: [...(r.pics || [])], had: r.ing.map(i => i.s).filter(Boolean) }, dish: r.dish || '', v: r.v || '' });
 function fromDraft(d) {
   const words = d.name.trim().split(/\s+/); let big = d.big, small = d.small;
   if (d.name.trim() !== [d.big, d.small].filter(Boolean).join(' ')) { let n = 1; if (words.length > 1 && (words[0].length < 4 || words.length === 2 && d.name.length < 13)) n = 2; big = words.slice(0, n).join(' '); small = words.slice(n).join(' '); }
   const old = d.src ? toDraft({ ...d, ing: d.src, steps: [], big: '', small: '' }).ing : [];
   const ing = d.ing.filter(([a, n]) => a.trim() || n.trim()).map(([a, n]) => { const k = old.findIndex(o => o[0] === a && o[1] === n); return k >= 0 ? d.src[k] : parseIng(a, n); });
-  return { id: d.id || 'r' + id(), order: d.order ?? Date.now(), big: big || 'Без назви', small: small || '', section: d.section, servings: d.servings, ing, steps: d.steps.map(s => s.trim()).filter(Boolean), pics: d.pics.slice(0, 8), dish: d.dish, ...lk(d, big || '') };
+  return { id: d.id || 'r' + id(), order: d.order ?? Date.now(), big: big || 'Без назви', small: small || '', section: d.section, servings: d.servings, ing, steps: d.steps.map(s => s.trim()).filter(Boolean), pics: d.pics.slice(0, 8), dish: d.dish, ...lk(d, big || ''), ...(link(d.v) && { v: link(d.v) }) };
 }
 const lk = (d, big) => { const a = rare(big, d.id); return { tf: d.tf || a.tf, tc: d.tc ?? a.tc }; };
 // Малюнки йдуть за продуктами: прибрали продукт, зник і його малюнок; додали, з'явився. Вибране вручну лишається
@@ -311,7 +315,7 @@ function form() {
     ${lab('Продукти')}<div id="ing">${d.ing.map(([a, n], i) => `<div class="ir"><input class="in" data-ia="${i}" value="${esc(a)}" placeholder="${['400 г', '2 зубчики', '1 ст. л.'][i] || ''}" autocomplete="off" aria-label="Кількість"><input class="in" data-in="${i}" value="${esc(n)}" placeholder="${['квасолі', 'часнику', 'меду'][i] || ''}" autocomplete="off" aria-label="Продукт"><button class="x" data-act="deling" data-k="${i}" aria-label="Прибрати">×</button></div>`).join('')}</div>${add('ще продукт', 'adding')}`;
   const P = `${lab('Малюнки на сторінку, до 8')}<div id="pics" class="pk" style="grid-template-columns:repeat(${pad ? 5 : 4},1fr);margin-top:${p(8)}"></div>`;
   const B = `${lab('Кроки')}<div>${d.steps.map((s, i) => `<div style="display:flex;gap:${p(8)};align-items:flex-start;margin-top:${p(8)}"><span style="padding-top:${p(4)}">${circ(i + 1)}</span><textarea class="in" rows="1" data-s="${i}" placeholder="${['Змішай соус…', 'Смаж 7–10 хв…'][i] || ''}" aria-label="Крок ${i + 1}">${esc(s)}</textarea><button class="x" data-act="delstep" data-k="${i}" aria-label="Прибрати крок">×</button></div>`).join('')}</div>${add('ще крок', 'addstep')}<p class="hint" style="font-size:${p(fs * .8)};line-height:1.15">Час на кшталт «10 хв» сам стане таймером. Важливе візьми в *зірочки*.</p>`;
-  const D = `${lab('Готова страва')}<div id="dishes" class="pk" style="grid-template-columns:repeat(4,1fr);margin-top:${p(8)}"></div>`;
+  const D = `${lab('Відео, якщо є')}<input class="in" data-f="v" value="${esc(d.v || '')}" placeholder="https://youtu.be/…" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-label="Посилання на відео">${lab('Готова страва')}<div id="dishes" class="pk" style="grid-template-columns:repeat(4,1fr);margin-top:${p(8)}"></div>`;
   const X = d.id ? `<button class="hint" data-act="del" style="font-size:${p(fs * .9)};min-height:2.75rem">${ui.sure ? 'Точно видалити? Натисни ще раз' : 'видалити рецепт'}</button>` : '';
   const btns = btn('подивитись', 'preview', pad ? 250 : 170, pad ? 66 : 56, pad ? 27 : 23) + btn('зберегти', 'save', pad ? 220 : 202, pad ? 66 : 56, pad ? 30 : 26, 1);
   const sc = [...document.querySelectorAll('.scr')].map(e => e.scrollTop), wy = scrollY;
@@ -322,7 +326,7 @@ function form() {
 }
 async function save() {
   const d = ui.draft; let e = '';
-  if (!d.name.trim()) e = 'Назви рецепт'; else if (!d.ing.some(([a, n]) => (a + n).trim())) e = 'Додай хоча б один продукт'; else if (!d.steps.some(s => s.trim())) e = 'Опиши хоча б один крок';
+  if (!d.name.trim()) e = 'Назви рецепт'; else if (!d.ing.some(([a, n]) => (a + n).trim())) e = 'Додай хоча б один продукт'; else if (!d.steps.some(s => s.trim())) e = 'Опиши хоча б один крок'; else if ((d.v || '').trim() && !link(d.v)) e = 'Перевір посилання на відео';
   if (e) { if (ui.preview) { ui.preview = false; render(); } return toast(e); }
   clearTimeout(sT); autoPics(); const r = fromDraft(d), was = S.recipes.find(x => x.id === r.id); if (was?.notes) r.notes = was.notes; await api.saveRecipe(r); delete ui.serv[r.id]; ui.draft = null; ui.preview = false; localStorage.removeItem('draft'); toast('Записано в книгу'); location.replace('#r/' + r.id);
 }
@@ -358,7 +362,7 @@ const cleanIng = i => { if (!i || typeof i !== 'object') return null; const o = 
 function clean(r) { // з файлу беремо лише те, що знаємо
   if (!r || typeof r !== 'object' || !tx(r.big) || !Array.isArray(r.ing) || !Array.isArray(r.steps)) return null;
   const o = { id: /^[\w-]{1,60}$/.test(r.id) ? r.id : id(), big: tx(r.big), small: tx(r.small), section: SECTIONS.includes(r.section) ? r.section : 'Другі страви', servings: Math.min(50, Math.max(1, Math.round(+r.servings) || 2)), order: +r.order || 0, ing: r.ing.map(cleanIng).filter(Boolean), steps: r.steps.map(x => tx(x, 3000)).filter(Boolean), pics: (Array.isArray(r.pics) ? r.pics : []).filter(n => PICS[n]).slice(0, 8), dish: DISHES.includes(r.dish) ? r.dish : '' };
-  const N = Object.entries(r.notes || {}).filter(([k, v]) => /^\w{1,40}$/.test(k) && tx(v)); if (typeof r.time === 'string' || nr(r.time)) o.time = r.time; if ([1, 2, 3, 4, 5].includes(r.tf)) o.tf = r.tf; if (Number.isInteger(r.tc) && r.tc >= 0 && r.tc < 8) o.tc = r.tc; if (N.length) o.notes = Object.fromEntries(N.map(([k, v]) => [k, tx(v, 300)]));
+  const N = Object.entries(r.notes || {}).filter(([k, v]) => /^\w{1,40}$/.test(k) && tx(v)); if (typeof r.time === 'string' || nr(r.time)) o.time = r.time; if (link(r.v)) o.v = link(r.v); if ([1, 2, 3, 4, 5].includes(r.tf)) o.tf = r.tf; if (Number.isInteger(r.tc) && r.tc >= 0 && r.tc < 8) o.tc = r.tc; if (N.length) o.notes = Object.fromEntries(N.map(([k, v]) => [k, tx(v, 300)]));
   return o;
 }
 async function readCopy(f) {
@@ -406,7 +410,7 @@ const A = {
   open() { // обкладинка перегортається, книга під'їжджає ближче, і зміст проступає на її ж папері
     const d = $('.desk'); if (d.classList.contains('opening')) return; d.classList.add('opening');
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) return go('toc');
-    setTimeout(() => { if (ui.name !== 'cover' || !d.isConnected) return; document.body.append(d); d.classList.add('gone'); go('toc'); setTimeout(() => d.remove(), 520); }, 1080);
+    setTimeout(() => { if (ui.name !== 'cover' || !d.isConnected) return; document.body.append(d); d.classList.add('gone'); go('toc'); setTimeout(() => d.remove(), 680); }, 1850);
   },
   async login() { try { await api.login(); } catch (e) { console.error(e); if (!/popup-closed|cancelled/.test(e.code || '')) toast(e.code === 'auth/network-request-failed' ? 'Немає інтернету' : 'Не вдалося увійти: ' + (e.code || 'помилка'), 6000); } },
   logout: () => api.logout(), toc: () => go('toc'), go: e => go(e.dataset.go), recipe: e => go('r/' + e.dataset.id),
