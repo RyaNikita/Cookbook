@@ -24,7 +24,7 @@ let tt; const toast = (t, ms = 2600) => { const e = $('#toast'); e.textContent =
 const full = r => [r.big, r.small].filter(Boolean).join(' ');
 // Назва рецепта: п'ять пензлевих шрифтів і вісім фарб. Своє рецепт пам'ятає (tf, tc), решті добираємо, щоб не повторювались
 const INK = ['#5d7038', '#2f6f5e', '#a8386a', '#c9691b', '#b93422', '#7a2130', '#3d5a80', '#9a6a14'];
-const LOOK = { shakshuka: [4, 3], solyanka: [2, 5], pasta: [3, 2], file: [4, 6], kurka: [5, 4], kvasolya: [1, 0], ohirky: [2, 1], mlyntsi: [5, 7], vafli: [3, 6], oladky: [2, 2] };
+const LOOK = { shakshuka: [4, 3], solyanka: [2, 5], pasta: [3, 2], file: [4, 6], kurka: [5, 4], kvasolya: [1, 0], ohirky: [2, 1], mlyntsi: [5, 7], vafli: [3, 6], oladky: [2, 2], bavarskyi: [4, 3] };
 const fits = (f, t) => f !== 1 || !/[трущцфж]/i.test(t || ''); // у першому шрифті ці літери зливаються
 const link = t => { // посилання на відео: беремо адресу навіть з тексту «Поділитися»
   t = String(t || '').trim(); const m = t.match(/https?:\/\/\S+/i)?.[0] || (/^[\w-]+(\.[\w-]+)+\/\S+$/.test(t) ? 'https://' + t : '');
