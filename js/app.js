@@ -1,5 +1,6 @@
 import api, { S, onChange } from './store.js';
 import { SEED, SECTIONS, PICS, DISHES } from './data.js';
+import * as V from './wine.js';
 import { esc, portions, plural, amount, ingName, ingText, parseIng, timers, shopItems, rng, wob, wc, box, circ, words, title } from './lib.js';
 
 const $ = (q, e = document) => e.querySelector(q), app = $('#app');
@@ -101,6 +102,7 @@ function contents() {
   const none = secs.length ? '' : `<p class="hint" style="font-size:${p(30)};padding:${p(20)} 0">${ui.marks && !q ? 'Закладок ще немає. Потягни за стрічку на сторінці рецепта.' : S.recipes.length ? 'Нічого не знайшлося' : 'Гортаю сторінки…'}</p>`;
   const search = `<input class="srch" type="search" enterkeyhint="search" placeholder="шукати страву чи продукт…" value="${esc(ui.q)}" aria-label="Пошук" style="font-size:${p(pad ? 27 : 24)}">`;
   const mk = `<button data-act="marks" class="${ui.marks ? 'on' : ''}" aria-pressed="${ui.marks}">закладки</button>`;
+  const wine = ui.marks || q ? '' : `<button class="wgo" data-go="wines"><svg viewBox="8 0 84 208" aria-hidden="true">${V.glass('red', { w: 6, seed: 'go' })}</svg><b>Винна карта</b><i>→</i></button>`;
   if (pad) {
     // Міряємо справжні висоти й розкладаємо по сторінках: ліва, права, наступний розворот
     app.innerHTML = `<main class="pg"><div style="position:absolute;visibility:hidden;left:0;top:0;width:${p(440)}">${secs.map(s => s.t).join('')}</div></main>`;
@@ -119,11 +121,11 @@ function contents() {
     <h1 class="tit abs" style="left:${p(84)};top:${p(66)};font-size:${p(150)};line-height:1">${title('Зміст')}</h1>
     <div class="abs scr fd" style="${st({ left: 90, top: 256, width: 510, bottom: 190 })}">${L}${none}</div>
     <div class="abs" style="${st({ left: 772, top: 60, width: 440 })}">${search}<nav class="nav hint" style="font-size:${p(26)};margin-top:${p(8)};flex-wrap:nowrap;white-space:nowrap;justify-content:space-between;gap:0">${mk}<button data-go="shop">що купити</button><button data-go="new">+ рецепт</button><button data-go="set">налаштування</button></nav></div>
-    <div class="abs scr fd" style="${st({ left: 772, top: 206, width: 440, bottom: 250 })}">${R}</div><div class="gut"></div>${pager}</main>`;
+    <div class="abs scr fd" style="${st({ left: 772, top: 206, width: 440, bottom: 250 })}">${R}</div><div class="abs" style="${st({ left: 772, bottom: 184, width: pgs > 1 ? 212 : 440 })};z-index:41">${pgs > 1 ? wine.replace('"wgo"', '"wgo sm"') : wine}</div><div class="gut"></div>${pager}</main>`;
   } else {
     app.innerHTML = `<main class="pg fade" style="padding:${p(66)} ${p(28)} ${p(230)}">${wash('g', W - 240, -150, 400)}${wash('r', W - 260, 640, 460)}${img('basil', { right: -28, top: -34, width: 206 }, 190, 3)}${img('leaf', { left: 210, top: 120, width: 58 }, 30, 3)}
     <h1 class="tit" style="font-size:${p(104)};line-height:1;position:relative;z-index:5">${title('Зміст')}</h1>
-    <div style="position:relative;z-index:6;margin:${p(20)} 0 ${p(16)}"><div class="sr">${search}<button data-go="set" aria-label="Налаштування"><svg viewBox="0 0 48 48" class="gear"><path d="M37.6 21.3L43.7 21.2L44.1 28.1L37.9 28.0L36.4 31.4L40.7 35.7L36.2 40.8L31.8 36.4L27.9 37.1L28.0 43.2L21.1 43.6L21.2 37.4L17.2 35.5L13.0 39.9L7.8 35.3L12.3 31.0L10.6 27.6L4.5 27.6L4.1 20.8L10.3 20.8L11.8 17.3L7.4 13.0L12.0 7.9L16.3 12.4L20.1 10.5L20.1 4.4L26.9 4.0L26.8 10.2L30.7 11.5L35.0 7.1L40.1 11.7L35.7 16.0Z"/><path d="M30 24.4c-.3 3.6-3 6-6.2 5.8s-5.9-2.9-5.7-6.3 3-5.9 6.2-5.8 5.800 2.900 5.500 6"/></svg></button><button data-act="marks" aria-label="Лише закладки" aria-pressed="${ui.marks}"><svg viewBox="0 0 34 70" class="rb"><path d="M2 0 L3 66 L17 54 L31 67 L32 0Z" fill="#7f9268" stroke="#4d5a3c" stroke-width="1.8"/></svg></button></div>${ui.marks ? `<button class="hint" data-act="marks" style="font-size:${p(24)};min-height:2.75rem">лише закладки, показати все</button>` : ''}</div>
+    <div style="position:relative;z-index:6;margin:${p(20)} 0 ${p(16)}"><div class="sr">${search}<button data-go="set" aria-label="Налаштування"><svg viewBox="0 0 48 48" class="gear"><path d="M37.6 21.3L43.7 21.2L44.1 28.1L37.9 28.0L36.4 31.4L40.7 35.7L36.2 40.8L31.8 36.4L27.9 37.1L28.0 43.2L21.1 43.6L21.2 37.4L17.2 35.5L13.0 39.9L7.8 35.3L12.3 31.0L10.6 27.6L4.5 27.6L4.1 20.8L10.3 20.8L11.8 17.3L7.4 13.0L12.0 7.9L16.3 12.4L20.1 10.5L20.1 4.4L26.9 4.0L26.8 10.2L30.7 11.5L35.0 7.1L40.1 11.7L35.7 16.0Z"/><path d="M30 24.4c-.3 3.6-3 6-6.2 5.8s-5.9-2.9-5.7-6.3 3-5.9 6.2-5.8 5.800 2.900 5.500 6"/></svg></button><button data-act="marks" aria-label="Лише закладки" aria-pressed="${ui.marks}"><svg viewBox="0 0 34 70" class="rb"><path d="M2 0 L3 66 L17 54 L31 67 L32 0Z" fill="#7f9268" stroke="#4d5a3c" stroke-width="1.8"/></svg></button></div>${ui.marks ? `<button class="hint" data-act="marks" style="font-size:${p(24)};min-height:2.75rem">лише закладки, показати все</button>` : ''}${wine}</div>
     <div style="position:relative;z-index:5">${secs.map(s => s.t).join('')}${none}</div>
     ${img('garlic', { right: 120, bottom: 60, width: 140 }, -8, 2)}${img('tomato', { right: -30, bottom: 70, width: 190 }, -10, 1)}
     <div class="bar">${btn('що купити', 'go', 190, 54, 23, 0, {}, 'data-go="shop"')}${btn('+ рецепт', 'go', 180, 54, 23, 1, {}, 'data-go="new"')}</div></main>`;
@@ -339,7 +341,7 @@ function settings() {
     ${lab('Фото')}<label for="pf" class="link" style="display:inline-flex;align-items:center;min-height:2.75rem;cursor:pointer">${b.photo ? 'замінити фото' : '+ вибрати фото'}</label>` : '';
   const ppl = S.owner && S.mode === 'cloud' ? `${h2('Хто може відкрити')}<div>${S.members.map(m => `<div class="ir" style="align-items:center"><span style="flex:1;overflow-wrap:anywhere;padding:.4rem .2rem">${esc(m)}</span><button class="x" data-act="unmember" data-e="${esc(m)}" aria-label="Прибрати ${esc(m)}">×</button></div>`).join('') || `<p class="hint">Поки лише ти</p>`}</div><form data-form="member" style="display:flex;gap:${p(12)};margin-top:${p(10)}"><input class="srch" name="e" type="email" inputmode="email" autocapitalize="off" autocomplete="off" placeholder="пошта Google…" aria-label="Пошта">${btn('+', 'member', 54, 46, 28, 0, {}, 'type="submit" aria-label="Додати"')}</form><p class="hint" style="font-size:.85em;margin-top:.5rem">Ці люди бачать книгу і можуть додавати та змінювати рецепти.</p>` : '';
   const me = S.mode === 'cloud' ? `<p style="margin-top:${p(34)};overflow-wrap:anywhere">Ти увійшов як ${esc(S.email)}</p><button class="link" data-act="logout" style="min-height:2.75rem">вийти на цьому пристрої</button>`.replace('Ти увійшов як', 'Вхід:') : `<p class="hint" style="margin-top:${p(34)}">Книга поки живе лише на цьому пристрої.</p>`;
-  const im = ui.restore, copy = `${h2('Запасна копія')}<p class="hint" style="font-size:.88em">Уся книга одним файлом: рецепти, нотатки, закладки й обкладинка.</p>${im ? `<p style="margin:.6rem 0">У файлі ${im.recipes.length} ${plural(im.recipes.length, ['рецепт', 'рецепти', 'рецептів'])}${im.date ? ` від ${im.date}` : ''}. ${im.same ? `${im.same} з них уже ${im.same === 1 ? 'є в книзі, його' : 'є в книзі, їх'} буде замінено.` : ''} Решта книги лишиться як є.</p><div style="display:flex;gap:${p(16)};flex-wrap:wrap">${btn('відновити', 'restore', 180, 54, 25, 1)}${btn('не треба', 'norestore', 150, 54, 25)}</div>` : `<div style="display:flex;gap:0 ${p(34)};flex-wrap:wrap"><button class="link" data-act="backup" style="min-height:2.75rem">зберегти у файл</button><label for="bf" class="link" style="display:inline-flex;align-items:center;min-height:2.75rem;cursor:pointer">відновити з файлу</label></div>${S.mode === 'cloud' && localStorage.getItem('cookbook') ? '<button class="link" data-act="move" style="min-height:2.75rem;text-align:left">перенести те, що було записано лише на цьому пристрої</button>' : ''}`}`;
+  const im = ui.restore, copy = `${h2('Запасна копія')}<p class="hint" style="font-size:.88em">Уся книга одним файлом: рецепти, нотатки, закладки, оцінки вин і обкладинка.</p>${im ? `<p style="margin:.6rem 0">У файлі ${im.recipes.length} ${plural(im.recipes.length, ['рецепт', 'рецепти', 'рецептів'])}${im.date ? ` від ${im.date}` : ''}. ${im.same ? `${im.same} з них уже ${im.same === 1 ? 'є в книзі, його' : 'є в книзі, їх'} буде замінено.` : ''} Решта книги лишиться як є.</p><div style="display:flex;gap:${p(16)};flex-wrap:wrap">${btn('відновити', 'restore', 180, 54, 25, 1)}${btn('не треба', 'norestore', 150, 54, 25)}</div>` : `<div style="display:flex;gap:0 ${p(34)};flex-wrap:wrap"><button class="link" data-act="backup" style="min-height:2.75rem">зберегти у файл</button><label for="bf" class="link" style="display:inline-flex;align-items:center;min-height:2.75rem;cursor:pointer">відновити з файлу</label></div>${S.mode === 'cloud' && localStorage.getItem('cookbook') ? '<button class="link" data-act="move" style="min-height:2.75rem;text-align:left">перенести те, що було записано лише на цьому пристрої</button>' : ''}`}`;
   app.innerHTML = `<main class="pg ${ui.name === 'set' ? '' : 'fade'}" style="font-size:${p(fs)};${pad ? 'overflow-y:auto' : ''}">${wash('g', W - 420, -160, 560)}${wash('o', -180, H - 340, 560)}${img('honey', { right: pad ? 90 : -30, bottom: pad ? 40 : 10, width: pad ? 330 : 150 }, 5, 1)}${img('leaf', { right: 60, top: 60, width: pad ? 150 : 70 }, 20, 1)}<div style="position:relative;z-index:5;padding:${p(28)} ${p(28)} ${p(160)};max-width:${p(620)};margin:0 ${pad ? p(110) : 'auto'}"><button class="hint" data-act="toc" style="min-height:2.75rem">← зміст</button><h1 class="tit" style="font-size:${p(pad ? 110 : 80)}">${title('Налаштування')}</h1>${own}${ppl}${copy}${me}</div></main>`;
   ui.name = 'set';
 }
@@ -354,7 +356,7 @@ async function photo(f) {
 // ---------- запасна копія
 async function backup() {
   const now = new Date(), day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const f = new File([JSON.stringify({ app: 'cookbook', v: 1, date: day, recipes: S.recipes, book: S.book, marks: S.marks }, null, 1)], `kulinarna-knyha-${day}.json`, { type: 'application/json' });
+  const f = new File([JSON.stringify({ app: 'cookbook', v: 1, date: day, recipes: S.recipes, book: S.book, marks: S.marks, wine: S.wine }, null, 1)], `kulinarna-knyha-${day}.json`, { type: 'application/json' });
   if (navigator.maxTouchPoints && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 6e4); toast('Файл збережено');
 }
@@ -372,7 +374,8 @@ async function readCopy(f) {
     const recipes = d.recipes.map(clean).filter(Boolean); if (!recipes.length) throw 0;
     const b = d.book || {}, book = {}; for (const k of ['line1', 'line2']) if (typeof b[k] === 'string') book[k] = tx(b[k], 40); if (/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(b.photo || '') && b.photo.length < 780000) book.photo = b.photo;
     const marks = Object.keys(d.marks || {}).filter(k => d.marks[k] === true && recipes.some(r => r.id === k));
-    ui.restore = { recipes, book, marks, date: /^\d{4}-\d\d-\d\d$/.test(d.date) ? d.date.split('-').reverse().join('.') : '', same: recipes.filter(r => S.recipes.some(x => x.id === r.id)).length }; render();
+    const wine = {}; for (const { id } of V.WINES) { const o = d.wine?.[id]; if (!o || typeof o !== 'object') continue; const q = wine[id] = {}; if ([0, 1, 2, 3, 4, 5].includes(o.r)) q.r = o.r; if (/^(\d{4})?$/.test(o.y)) q.y = String(o.y); if (typeof o.n === 'string') q.n = tx(o.n, 300); if (typeof o.x === 'boolean') q.x = o.x; }
+    ui.restore = { recipes, book, marks, wine, date: /^\d{4}-\d\d-\d\d$/.test(d.date) ? d.date.split('-').reverse().join('.') : '', same: recipes.filter(r => S.recipes.some(x => x.id === r.id)).length }; render();
   } catch { toast('Це не файл книги або він пошкоджений', 4000); }
 }
 function move() { const d = JSON.parse(localStorage.getItem('cookbook')); readCopy(new Blob([JSON.stringify({ ...d, app: 'cookbook' })])).then(() => { if (ui.restore) ui.restore.moved = true; }); }
@@ -381,16 +384,35 @@ async function restore() {
   for (const r of c.recipes) await api.saveRecipe(r);
   if (S.owner && Object.keys(c.book).length) await api.saveBook(c.book);
   for (const k of c.marks) await api.mark(k, true);
+  if (Object.keys(c.wine).length) await api.patchWine(c.wine);
   render(); toast('Книгу відновлено');
 }
+
+// ---------- винна карта
+function wine(id) { // розміри в макеті задано в px для телефона 440, на планшеті більшає вся сторінка
+  const all = V.wines(S.wine), w = all.find(x => x.id === id && !x.x); if (id && !w) return location.replace('#wines');
+  if (tablet) { const k = innerWidth / 440; document.documentElement.style.fontSize = 16 * k + 'px'; W = 440; H = innerHeight / k; }
+  const key = 'wine' + (id || 's'), sc = $('.scr')?.scrollTop || 0, wy = scrollY, o = { H, pad, has: i => S.recipes.some(r => r.id === i) };
+  const px = h => h.replace(/(-?[\d.]+)px/g, (_, n) => p(+n));
+  app.innerHTML = px(id ? V.page(w, o) : V.list(all, o)) + (id && ui.wd ? V.sheet(w, ui.wd, ui.sure) : '');
+  if (ui.name !== key) $('.pg').classList.add('fade'); else { if ($('.scr')) $('.scr').scrollTop = sc; scrollTo(0, wy); }
+  const d = $('.wd'); if (d) { // назва займає місце ліворуч від ніжки
+    const n = $('.wn', d), q = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16; let z = +d.dataset.f; n.style.fontSize = p(z);
+    const wide = Math.max(...[...n.children].map(e => e.offsetWidth)) / q; if (wide > d.dataset.w) z *= d.dataset.w / wide; n.style.fontSize = p(z); while (z > 20 && d.scrollHeight > d.clientHeight + 2) n.style.fontSize = p(z -= 2);
+  }
+  ui.name = key;
+}
+const tint = c => { document.documentElement.style.background = c || ''; $('meta[name=theme-color]').content = c || '#f3ebdd'; };
+const curWine = () => V.wines(S.wine).find(w => w.id === location.hash.split('/')[1]);
 
 // ---------- навігація
 let shown = '';
 function render() {
   scale(); const [, v = '', a, b] = location.hash.match(/^#(\w+)(?:\/([^/]+))?(?:\/(\d+))?/) || [];
   if (v !== 'cook') wake(false);
-  if (S.mode === 'cloud' && (S.status === 'out' || S.status === 'denied')) { ui.name = 'login'; shown = ''; return login(); }
-  if (location.hash !== shown) { ui.sure = false; ui.sheet = null; ui.tp ||= 0; scrollTo(0, 0); shown = location.hash; }
+  tint(v === 'wines' ? V.TONE.red[1] : v === 'wine' ? V.TONE[V.WINES.find(w => w.id === a)?.t || 'red'][1] : '');
+  if (S.mode === 'cloud' && (S.status === 'out' || S.status === 'denied')) { tint(); ui.name = 'login'; shown = ''; return login(); }
+  if (location.hash !== shown) { ui.sure = false; ui.sheet = null; ui.wd = null; ui.tp ||= 0; scrollTo(0, 0); shown = location.hash; }
   if (S.mode === 'cloud' && S.status === 'loading' && v) { ui.name = 'load'; app.innerHTML = '<main class="pg"></main>'; return; }
   const r = a && S.recipes.find(x => x.id === decodeURIComponent(a));
   if (ui.preview && ui.draft) return recipe({ ...fromDraft(ui.draft), id: 'preview' }, true);
@@ -400,6 +422,8 @@ function render() {
   if (v === 'shop') return shop();
   if (v === 'new') { if (!ui.draft || ui.draft.id) { try { ui.draft = JSON.parse(localStorage.getItem('draft')); } catch { } ui.draft ||= blank(); } return form(); }
   if (v === 'edit' && r) { if (ui.draft?.id !== r.id) ui.draft = toDraft(r); return form(); }
+  if (v === 'wines') return wine();
+  if (v === 'wine') return wine(a);
   if (v === 'set') return settings();
   if (v) return location.replace('#toc');
   ui.name = 'cover'; cover();
@@ -440,37 +464,43 @@ const A = {
   preview() { autoPics(); ui.preview = true; ui.serv.preview = ui.draft.servings; render(); scrollTo(0, 0); }, back2form() { ui.preview = false; render(); }, save,
   cancel() { const i = ui.draft?.id; ui.draft = null; localStorage.removeItem('draft'); go(i ? 'r/' + i : 'toc'); },
   async del() { if (!ui.sure) { ui.sure = true; return form(); } const i = ui.draft.id; ui.draft = null; await api.deleteRecipe(i); if (S.shop.dishes?.[i]) api.patchShop({ dishes: { [i]: 0 } }); toast('Рецепт видалено'); location.replace('#toc'); },
+  wines: () => go('wines'), wine: e => go('wine/' + e.dataset.id),
+  wsheet() { const w = curWine(); ui.wd = ui.wd ? null : { r: w.r, y: String(w.y), n: w.n }; ui.sure = false; render(); },
+  wgone() { if (!ui.sure) { ui.sure = true; return render(); } api.patchWine({ [curWine().id]: { x: true } }); toast('Прибрано з карти'); location.replace('#wines'); },
+  wback() { const o = {}; V.wines(S.wine).filter(w => w.x).forEach(w => o[w.id] = { x: false }); api.patchWine(o); },
   unmember: e => api.removeMember(e.dataset.e)
 };
 function serv(d) { const r = ui.preview ? { id: 'preview', servings: ui.draft.servings } : cur(); ui.serv[r.id] = Math.max(1, Math.min(50, (ui.serv[r.id] ?? r.servings) + d)); if (!ui.preview && S.shop.dishes?.[r.id]) api.patchShop({ dishes: { [r.id]: ui.serv[r.id] } }); render(); }
-document.addEventListener('click', e => { $('#toast').classList.contains('on') && !tt && 0; if (/^Час вийшов/.test($('#toast').textContent)) $('#toast').classList.remove('on'); const g = e.target.closest('[data-act],[data-go]'); if (!g || g.disabled || g.closest('form')) return; if (g.dataset.act) A[g.dataset.act]?.(g); else go(g.dataset.go); });
+document.addEventListener('click', e => { $('#toast').classList.contains('on') && !tt && 0; if (/^Час вийшов/.test($('#toast').textContent)) $('#toast').classList.remove('on'); const g = e.target.closest('[data-act],[data-go]'); if (e.target.closest('[data-rate]')) { ui.wd.r = +e.target.closest('[data-rate]').dataset.rate; return render(); } if (!g || g.disabled || g.closest('form') && g.dataset.act !== 'wgone') return; if (g.dataset.act) A[g.dataset.act]?.(g); else go(g.dataset.go); });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target;
   if (f.dataset.form === 'extra') { const t = f.t.value.trim(); if (t) { f.t.value = ''; api.patchShop({ extra: { [id()]: t } }); setTimeout(() => $('[data-form=extra] input')?.focus(), 30); } }
+  if (f.dataset.form === 'wine') { const d = ui.wd, y = d.y.trim(); if (y && !/^(19|20)\d\d$/.test(y)) return toast('Рік чотирма цифрами, наприклад 2023'); const i = curWine().id; ui.wd = null; document.activeElement?.blur(); api.patchWine({ [i]: { r: d.r, y, n: d.n.trim() } }); render(); toast('Записано', 1400); }
   if (f.dataset.form === 'note') { const t = f.t.value.trim(); if (t) { f.t.value = ''; f.t.blur(); api.note(cur().id, id(), t); } }
   if (f.dataset.form === 'member') { const m = f.e.value.trim().toLowerCase(); if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(m)) { f.e.value = ''; api.addMember(m); } else toast('Перевір адресу'); }
 });
 let sT, lT; document.addEventListener('input', e => {
   const t = e.target, d = ui.draft, s = t.dataset;
   if (t.type === 'search' && t.classList.contains('srch')) { ui.q = t.value; ui.tp = 0; const c = t.selectionStart; contents(); const n = $('.srch'); n.focus(); try { n.setSelectionRange(c, c); } catch { } $('.pg').classList.remove('fade'); return; }
+  if (s.wd) { ui.wd[s.wd] = t.value; return; }
   if (s.f) { d[s.f] = t.value; if (s.f === 'name') { clearTimeout(lT); lT = setTimeout(() => ui.draft && drawLook(), 250); } } else if (s.ia) d.ing[s.ia][0] = t.value; else if (s.in) d.ing[s.in][1] = t.value; else if (s.s) { d.steps[s.s] = t.value; grow(t); } else return;
   keep(); if (s.ia || s.in) { clearTimeout(sT); sT = setTimeout(() => ui.draft && autoPics(), 400); }
 });
 document.addEventListener('change', e => { const t = e.target; if (t.dataset.b) { const v = { [t.dataset.b]: t.value.trim() }; setTimeout(() => api.saveBook(v), 350); } if (t.id === 'pf' && t.files[0]) { photo(t.files[0]); t.value = ''; } if (t.id === 'bf' && t.files[0]) { readCopy(t.files[0]); t.value = ''; } });
-document.addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'Escape' && ui.sheet) return A.sheet(); if (ui.name === 'toc' && pad) { if (e.key === 'ArrowRight') $('.fold.r')?.click(); if (e.key === 'ArrowLeft') $('.fold.l')?.click(); } if (ui.name === 'cook') { if (e.key === 'ArrowRight') A.next(); if (e.key === 'ArrowLeft') A.prev(); } });
+document.addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'Escape' && ui.sheet) return A.sheet(); if (e.key === 'Escape' && ui.wd) return A.wsheet(); if (ui.name === 'toc' && pad) { if (e.key === 'ArrowRight') $('.fold.r')?.click(); if (e.key === 'ArrowLeft') $('.fold.l')?.click(); } if (ui.name === 'cook') { if (e.key === 'ArrowRight') A.next(); if (e.key === 'ArrowLeft') A.prev(); } });
 let sx, sy; document.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
 document.addEventListener('touchend', e => { if (ui.name !== 'cook' && !(ui.name === 'toc' && pad)) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy) && sx > 30) ui.name === 'toc' ? $(dx < 0 ? '.fold.r' : '.fold.l')?.click() : dx < 0 ? A.next() : A.prev(); }, { passive: true });
 addEventListener('hashchange', () => { ui.preview = false; render(); });
 let rw = innerWidth, rh = innerHeight, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const kb = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName); if (innerWidth === rw && (kb || innerHeight === rh)) return; rw = innerWidth; rh = innerHeight; render(); }, 120); });
 // Не перемальовуємо форму, поки в ній пишуть
-onChange(k => { if (k === 'error') return toast('Не збереглося. Перевір доступ до книги.', 5000); if (ui.name === 'form' || ui.preview) return; if (ui.name === 'cook' && k !== 'recipes' && k !== 'auth' && k !== 'all') return; if (ui.name === 'cover' && k !== 'book' && k !== 'auth' && k !== 'all') return; if ((['set', 'shop'].includes(ui.name) || ui.sheet) && document.activeElement?.matches?.('input') && document.activeElement.value && k !== 'shop') return; if ($('.opening')) return; render(); });
+onChange(k => { if (k === 'error') return toast('Не збереглося. Перевір доступ до книги.', 5000); if (ui.name === 'form' || ui.preview || ui.wd) return; if (ui.name === 'cook' && k !== 'recipes' && k !== 'auth' && k !== 'all') return; if (ui.name === 'cover' && k !== 'book' && k !== 'auth' && k !== 'all') return; if ((['set', 'shop'].includes(ui.name) || ui.sheet) && document.activeElement?.matches?.('input') && document.activeElement.value && k !== 'shop') return; if ($('.opening')) return; render(); });
 await Promise.race([document.fonts.load('700 40px amatic-sc', 'Зміст').then(() => document.fonts.load('20px pangolin', 'Зміст')), new Promise(r => setTimeout(r, 1500))]).catch(() => { });
-Promise.all(['t0', 't1', 't2', 't3', 't4', 't5'].map(f => document.fonts.load(`20px ${f}`, 'Аа'))).then(() => { if (/^recipe/.test(ui.name) && !ui.sheet) render(); else if (ui.name === 'form') drawLook(); }).catch(() => { }); // розмір назви міряємо справжнім шрифтом
+Promise.all(['t0', 't1', 't2', 't3', 't4', 't5'].map(f => document.fonts.load(`20px ${f}`, 'Аа'))).then(() => { if (/^recipe/.test(ui.name) && !ui.sheet) render(); else if (ui.name === 'form') drawLook(); else if (/^wine/.test(ui.name) && !ui.wd) render(); }).catch(() => { }); // розмір назви міряємо справжнім шрифтом
 scale(); api.start(); if (S.mode === 'cloud') render();
 // Нова версія: завантажилась у фоні, показуємо одразу, якщо нічого не перериваємо
 if ('serviceWorker' in navigator && !/[?&]emu/.test(location.search)) {
   const sw = navigator.serviceWorker, had = !!sw.controller; let fresh = false;
-  const swap = () => { if (fresh && ['cover', 'toc', 'login', 'set'].includes(ui.name) && !ui.restore && !$('.opening') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { fresh = false; location.reload(); } };
+  const swap = () => { if (fresh && (['cover', 'toc', 'login', 'set'].includes(ui.name) || /^wine/.test(ui.name) && !ui.wd) && !ui.restore && !$('.opening') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { fresh = false; location.reload(); } };
   sw.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } });
   addEventListener('hashchange', swap);
   sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); })).catch(() => { });

@@ -6,7 +6,7 @@ const test = new URLSearchParams(location.search);
 const dev = ['localhost', '127.0.0.1'].includes(location.hostname), emu = dev && test.has('emu');
 const cfg = emu ? { apiKey: 'demo', projectId: 'demo-book', authDomain: 'localhost' } : dev && test.has('local') ? null : firebaseConfig;
 
-export const S = { mode: cfg ? 'cloud' : 'local', status: 'loading', recipes: [], book: null, shop: {}, marks: {}, members: [], owner: false, email: '' };
+export const S = { mode: cfg ? 'cloud' : 'local', status: 'loading', recipes: [], book: null, shop: {}, marks: {}, wine: {}, members: [], owner: false, email: '' };
 const subs = new Set();
 export const onChange = f => subs.add(f);
 const ping = k => subs.forEach(f => f(k));
@@ -21,7 +21,7 @@ if (S.mode === 'local') {
   let db; try { db = JSON.parse(localStorage.getItem(KEY)); } catch { }
   db ||= { recipes: SEED.map(seedOrder), book: null, shop: {}, marks: {}, got: DONE };
   LATER.filter(i => !db.got?.includes(i)).forEach(i => { if (!db.recipes.some(r => r.id === i)) db.recipes.push(seedOrder(SEED.find(r => r.id === i))); }); FIXES.filter(f => !db.got?.includes(f.key)).forEach(f => { const x = db.recipes.find(r => r.id === f.id); if (x && (x[f.field] || '') === f.was) x[f.field] = f.now; }); db.got = DONE;
-  const put = k => { localStorage.setItem(KEY, JSON.stringify(db)); Object.assign(S, structuredClone(db)); ping(k); };
+  db.wine ||= {}; const put = k => { localStorage.setItem(KEY, JSON.stringify(db)); Object.assign(S, structuredClone(db)); ping(k); };
   api = {
     start() { S.status = 'ready'; S.owner = true; put('all'); },
     async saveRecipe(r) { const i = db.recipes.findIndex(x => x.id === r.id); i < 0 ? db.recipes.push(r) : db.recipes[i] = r; put('recipes'); },
@@ -29,6 +29,7 @@ if (S.mode === 'local') {
     async deleteRecipe(id) { db.recipes = db.recipes.filter(r => r.id !== id); put('recipes'); },
     async saveBook(b) { db.book = { ...db.book, ...b }; put('book'); },
     async patchShop(p) { merge(db.shop, p); put('shop'); },
+    async patchWine(p) { merge(db.wine, p); put('wine'); },
     async mark(id, on) { db.marks[id] = on; put('marks'); },
     async addMember() { }, async removeMember() { }, async login() { }, async logout() { }
   };
@@ -68,18 +69,20 @@ if (S.mode === 'local') {
     off.push(F.onSnapshot(F.collection(db, 'recipes'), q => { S.recipes = q.docs.map(d => ({ ...d.data(), id: d.id })); if (!(q.empty && q.metadata.fromCache)) S.status = 'ready'; ping('recipes'); }, fail));
     off.push(F.onSnapshot(F.doc(db, 'book/main'), d => { if (d.exists()) S.book = d.data(); ping('book'); }, () => { }));
     off.push(F.onSnapshot(F.doc(db, 'shop/main'), d => { S.shop = d.data() || {}; ping('shop'); }, () => { }));
+    off.push(F.onSnapshot(F.doc(db, 'shop/wine'), d => { S.wine = d.data() || {}; ping('wine'); }, () => { })); // поруч зі списком покупок, щоб не міняти правила доступу
     off.push(F.onSnapshot(F.doc(db, 'users', u.uid), d => { S.marks = d.data()?.marks || {}; ping('marks'); }, () => { }));
     // На вже знайомому пристрої перша й часто єдина відповідь приходить із копії, тому seed сам питає сервер.
     // Список людей може читати лише власник, так і дізнаємось, хто він
     off.push(F.onSnapshot(F.collection(db, 'members'), q => { S.members = q.docs.map(d => d.id); S.owner = true; ping('members'); seed(); }, () => { S.owner = false; ping('members'); }));
   };
   api = {
-    start() { F.onAuthStateChanged(auth, u => { S.email = u?.email || ''; S.owner = false; if (u) { S.status = 'loading'; listen(u); } else { stop(); Object.assign(S, { recipes: [], book: null, shop: {}, marks: {}, members: [], status: 'out' }); } ping('auth'); }); },
+    start() { F.onAuthStateChanged(auth, u => { S.email = u?.email || ''; S.owner = false; if (u) { S.status = 'loading'; listen(u); } else { stop(); Object.assign(S, { recipes: [], book: null, shop: {}, marks: {}, wine: {}, members: [], status: 'out' }); } ping('auth'); }); },
     saveRecipe: r => { const { id, ...d } = r; return w(F.setDoc(F.doc(db, 'recipes', id), d)); },
     note: (id, n, t) => w(F.updateDoc(F.doc(db, 'recipes', id), { ['notes.' + n]: t })),
     deleteRecipe: id => w(F.deleteDoc(F.doc(db, 'recipes', id))),
     saveBook: b => w(F.setDoc(F.doc(db, 'book/main'), b, { merge: true })),
     patchShop: p => w(F.setDoc(F.doc(db, 'shop/main'), p, { merge: true })),
+    patchWine: p => w(F.setDoc(F.doc(db, 'shop/wine'), p, { merge: true })),
     mark: (id, on) => w(F.setDoc(F.doc(db, 'users', auth.currentUser.uid), { marks: { [id]: on } }, { merge: true })),
     addMember: e => w(F.setDoc(F.doc(db, 'members', e), { added: Date.now() })),
     removeMember: e => w(F.deleteDoc(F.doc(db, 'members', e))),
